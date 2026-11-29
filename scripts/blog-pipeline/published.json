@@ -33,7 +33,8 @@
     "loudness-equalization-pipewire-and-dsp-vs-ai",
     "lions-commentary-unix-source-code-security",
     "ketika-agen-ai-mulai-mengobrol-di-belakang-kita",
-    "linux-kernel-inside-webassembly-browser"
+    "linux-kernel-inside-webassembly-browser",
+    "posit-arithmetic-dan-perlombaan-chip-ai"
   ],
   "titles": [
     "Ketika Algoritma dan AI Mulai Mengatur Urusan Perumahan",
@@ -69,7 +70,8 @@
     "Windows Loudness EQ di PipeWire dan Pelajaran untuk AI Audio",
     "Rahasia Unix, Fotokopi Liar, dan Ilusi Keamanan di Balik Kode Tertutup",
     "Ketika Agen AI Mulai Mengobrol di Belakang Punggung Kita",
-    "Kernel Linux Utuh di Browser: Belajar Koding Tanpa Sewa VPS"
+    "Kernel Linux Utuh di Browser: Belajar Koding Tanpa Sewa VPS",
+    "Perang Format Angka Baru dan Modal Ventura di Industri Chip AI"
   ],
   "topics": [
     "Florida's HOAs and condo associations are making the housing crisis worse",
@@ -105,7 +107,8 @@
     "Windows Loudness Equalization, reverse-engineered and ported to PipeWire",
     "Lions' Commentary on Unix: Why It Was Secretly Copied for 20 Years",
     "The group chat where your AI talks behind your back",
-    "Unkernel: Real Linux kernel, compiled to WebAssembly"
+    "Unkernel: Real Linux kernel, compiled to WebAssembly",
+    "Beating Floating Point at Its Own Game: Posit Arithmetic [pdf]"
   ],
-  "lastPublishedDate": "2026-11-28"
+  "lastPublishedDate": "2026-11-29"
 }

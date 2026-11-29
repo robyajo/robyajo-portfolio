@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-29",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Perang Format Angka Baru dan Modal Ventura di Industri Chip AI",
+    "en": "New article: The New Number Format War and Venture Capital in AI Chip Startups"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Perang Format Angka Baru dan Modal Ventura di Industri Chip AI\". Tulisannya membahas saat komputasi ai makin boros, format posit arithmetic memicu investasi baru pada perancang chip alternatif penantang dominasi nvidia",
+    "en": "A new article was added to the blog: \"The New Number Format War and Venture Capital in AI Chip Startups\". It covers as ai workloads strain budgets, posit arithmetic inspires venture investment into alternative chipmakers challenging nvidia hardware"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Perang Format Angka Baru dan Modal Ventura di Industri Chip AI\". Selengkapnya di https://ajoroby.is-a.dev/blogs/posit-arithmetic-dan-perlombaan-chip-ai",
+      "en": "New article: \"The New Number Format War and Venture Capital in AI Chip Startups\". Read it at https://ajoroby.is-a.dev/blogs/posit-arithmetic-dan-perlombaan-chip-ai"
+    }
+  ]
+}
