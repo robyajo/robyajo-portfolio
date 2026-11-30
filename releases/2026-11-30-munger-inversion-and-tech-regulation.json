@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-30",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Melihat Regulasi AI Lewat Cara Berpikir Charlie Munger",
+    "en": "New article: Examining AI Policy Through Charlie Munger's Mental Models"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Melihat Regulasi AI Lewat Cara Berpikir Charlie Munger\". Tulisannya membahas pelajaran pidato charlie munger soal insentif buruk dan teknik pembalikan logika saat membaca arah regulasi teknologi bagi developer di indonesia",
+    "en": "A new article was added to the blog: \"Examining AI Policy Through Charlie Munger's Mental Models\". It covers lessons from charlie munger's speech on perverse incentives and inversion when navigating technology regulation for software builders in indonesia"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Melihat Regulasi AI Lewat Cara Berpikir Charlie Munger\". Selengkapnya di https://ajoroby.is-a.dev/blogs/munger-inversion-and-tech-regulation",
+      "en": "New article: \"Examining AI Policy Through Charlie Munger's Mental Models\". Read it at https://ajoroby.is-a.dev/blogs/munger-inversion-and-tech-regulation"
+    }
+  ]
+}
