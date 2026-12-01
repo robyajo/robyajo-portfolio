@@ -35,7 +35,8 @@
     "ketika-agen-ai-mulai-mengobrol-di-belakang-kita",
     "linux-kernel-inside-webassembly-browser",
     "posit-arithmetic-dan-perlombaan-chip-ai",
-    "munger-inversion-and-tech-regulation"
+    "munger-inversion-and-tech-regulation",
+    "gomodel-open-source-ai-gateway-in-go"
   ],
   "titles": [
     "Ketika Algoritma dan AI Mulai Mengatur Urusan Perumahan",
@@ -73,7 +74,8 @@
     "Ketika Agen AI Mulai Mengobrol di Belakang Punggung Kita",
     "Kernel Linux Utuh di Browser: Belajar Koding Tanpa Sewa VPS",
     "Perang Format Angka Baru dan Modal Ventura di Industri Chip AI",
-    "Melihat Regulasi AI Lewat Cara Berpikir Charlie Munger"
+    "Melihat Regulasi AI Lewat Cara Berpikir Charlie Munger",
+    "GoModel dan Alasan Gateway AI Mulai Pindah dari Python ke Go"
   ],
   "topics": [
     "Florida's HOAs and condo associations are making the housing crisis worse",
@@ -111,7 +113,8 @@
     "The group chat where your AI talks behind your back",
     "Unkernel: Real Linux kernel, compiled to WebAssembly",
     "Beating Floating Point at Its Own Game: Posit Arithmetic [pdf]",
-    "Lessons from Charlie Munger's Harvard School Commencement Speech"
+    "Lessons from Charlie Munger's Harvard School Commencement Speech",
+    "Show HN: GoModel – an open-source AI gateway – LiteLLM alternative"
   ],
-  "lastPublishedDate": "2026-11-30"
+  "lastPublishedDate": "2026-12-01"
 }

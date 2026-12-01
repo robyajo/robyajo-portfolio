@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-01",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: GoModel dan Alasan Gateway AI Mulai Pindah dari Python ke Go",
+    "en": "New article: GoModel and Why AI Gateways Are Moving From Python to Go"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"GoModel dan Alasan Gateway AI Mulai Pindah dari Python ke Go\". Tulisannya membahas show hn gomodel menawarkan gateway ai open-source berbasis go yang jauh lebih hemat memori dibanding litellm dan layak diuji tim infrastruktur kecil",
+    "en": "A new article was added to the blog: \"GoModel and Why AI Gateways Are Moving From Python to Go\". It covers show hn gomodel brings an open-source go alternative to litellm that cuts memory overhead dramatically, raising a fair question for teams on lean budgets"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"GoModel dan Alasan Gateway AI Mulai Pindah dari Python ke Go\". Selengkapnya di https://ajoroby.is-a.dev/blogs/gomodel-open-source-ai-gateway-in-go",
+      "en": "New article: \"GoModel and Why AI Gateways Are Moving From Python to Go\". Read it at https://ajoroby.is-a.dev/blogs/gomodel-open-source-ai-gateway-in-go"
+    }
+  ]
+}
