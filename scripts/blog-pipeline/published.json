@@ -36,7 +36,8 @@
     "linux-kernel-inside-webassembly-browser",
     "posit-arithmetic-dan-perlombaan-chip-ai",
     "munger-inversion-and-tech-regulation",
-    "gomodel-open-source-ai-gateway-in-go"
+    "gomodel-open-source-ai-gateway-in-go",
+    "post-quantum-wireguard-and-ai-crypto-race"
   ],
   "titles": [
     "Ketika Algoritma dan AI Mulai Mengatur Urusan Perumahan",
@@ -75,7 +76,8 @@
     "Kernel Linux Utuh di Browser: Belajar Koding Tanpa Sewa VPS",
     "Perang Format Angka Baru dan Modal Ventura di Industri Chip AI",
     "Melihat Regulasi AI Lewat Cara Berpikir Charlie Munger",
-    "GoModel dan Alasan Gateway AI Mulai Pindah dari Python ke Go"
+    "GoModel dan Alasan Gateway AI Mulai Pindah dari Python ke Go",
+    "WireGuard Pascakuantum, AI, dan Data Hari Ini"
   ],
   "topics": [
     "Florida's HOAs and condo associations are making the housing crisis worse",
@@ -114,7 +116,8 @@
     "Unkernel: Real Linux kernel, compiled to WebAssembly",
     "Beating Floating Point at Its Own Game: Posit Arithmetic [pdf]",
     "Lessons from Charlie Munger's Harvard School Commencement Speech",
-    "Show HN: GoModel – an open-source AI gateway – LiteLLM alternative"
+    "Show HN: GoModel – an open-source AI gateway – LiteLLM alternative",
+    "Post Quantum WireGuard, WireGuard v2, ongoing AI discoveries, and so forth"
   ],
-  "lastPublishedDate": "2026-12-01"
+  "lastPublishedDate": "2026-12-03"
 }

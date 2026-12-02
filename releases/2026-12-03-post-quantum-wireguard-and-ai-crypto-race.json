@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-03",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: WireGuard Pascakuantum, AI, dan Data Hari Ini",
+    "en": "New article: Post-Quantum WireGuard, AI, and Your Data Tomorrow"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"WireGuard Pascakuantum, AI, dan Data Hari Ini\". Tulisannya membahas mengapa obrolan soal wireguard pascakuantum dan riset ai memengaruhi keamanan data jangka panjang serta langkah praktis melindungi koneksi sehari-hari",
+    "en": "A new article was added to the blog: \"Post-Quantum WireGuard, AI, and Your Data Tomorrow\". It covers how discussions around post-quantum wireguard and ai research shape long-term privacy and practical steps to secure everyday connections right now"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"WireGuard Pascakuantum, AI, dan Data Hari Ini\". Selengkapnya di https://ajoroby.is-a.dev/blogs/post-quantum-wireguard-and-ai-crypto-race",
+      "en": "New article: \"Post-Quantum WireGuard, AI, and Your Data Tomorrow\". Read it at https://ajoroby.is-a.dev/blogs/post-quantum-wireguard-and-ai-crypto-race"
+    }
+  ]
+}
