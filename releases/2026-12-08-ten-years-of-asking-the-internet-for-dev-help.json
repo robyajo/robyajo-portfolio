@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-08",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Sepuluh Tahun Lalu Orang Bertanya ke Forum, Sekarang ke AI",
+    "en": "New article: Ten Years After Asking Hacker News, We Ask AI Instead"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Sepuluh Tahun Lalu Orang Bertanya ke Forum, Sekarang ke AI\". Tulisannya membahas dari utas lawas di hacker news sampai asisten ai hari ini, alat bantu developer berubah drastis tapi masalah manusianya masih sama",
+    "en": "A new article was added to the blog: \"Ten Years After Asking Hacker News, We Ask AI Instead\". It covers a decade-old hacker news plea shows how developer tools shifted from forums to ai, and why some bottlenecks still need human help"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Sepuluh Tahun Lalu Orang Bertanya ke Forum, Sekarang ke AI\". Selengkapnya di https://ajoroby.is-a.dev/blogs/ten-years-of-asking-the-internet-for-dev-help",
+      "en": "New article: \"Ten Years After Asking Hacker News, We Ask AI Instead\". Read it at https://ajoroby.is-a.dev/blogs/ten-years-of-asking-the-internet-for-dev-help"
+    }
+  ]
+}

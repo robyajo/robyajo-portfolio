@@ -37,7 +37,8 @@
     "posit-arithmetic-dan-perlombaan-chip-ai",
     "munger-inversion-and-tech-regulation",
     "gomodel-open-source-ai-gateway-in-go",
-    "post-quantum-wireguard-and-ai-crypto-race"
+    "post-quantum-wireguard-and-ai-crypto-race",
+    "ten-years-of-asking-the-internet-for-dev-help"
   ],
   "titles": [
     "Ketika Algoritma dan AI Mulai Mengatur Urusan Perumahan",
@@ -77,7 +78,8 @@
     "Perang Format Angka Baru dan Modal Ventura di Industri Chip AI",
     "Melihat Regulasi AI Lewat Cara Berpikir Charlie Munger",
     "GoModel dan Alasan Gateway AI Mulai Pindah dari Python ke Go",
-    "WireGuard Pascakuantum, AI, dan Data Hari Ini"
+    "WireGuard Pascakuantum, AI, dan Data Hari Ini",
+    "Sepuluh Tahun Lalu Orang Bertanya ke Forum, Sekarang ke AI"
   ],
   "topics": [
     "Florida's HOAs and condo associations are making the housing crisis worse",
@@ -117,7 +119,8 @@
     "Beating Floating Point at Its Own Game: Posit Arithmetic [pdf]",
     "Lessons from Charlie Munger's Harvard School Commencement Speech",
     "Show HN: GoModel – an open-source AI gateway – LiteLLM alternative",
-    "Post Quantum WireGuard, WireGuard v2, ongoing AI discoveries, and so forth"
+    "Post Quantum WireGuard, WireGuard v2, ongoing AI discoveries, and so forth",
+    "Ten years ago I asked HN for help"
   ],
-  "lastPublishedDate": "2026-12-03"
+  "lastPublishedDate": "2026-12-08"
 }
