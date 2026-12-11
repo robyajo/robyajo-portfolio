@@ -421,7 +421,7 @@ function buildUserPrompt(
         "Checklist singkat sebelum menjawab:",
         `- Panjang judul id dan judul en MASING-MASING maksimal ${MAX_TITLE} karakter (singkat & padat).`,
         "- Deskripsi id dan en masing-masing 110-155 karakter, tanpa titik di akhir.",
-        `- Isi id dan en MASING-MASING wajib 900-1400 kata (minimal ${MIN_WORDS} kata), memuat minimal ${MIN_LINKS} tautan markdown [nama sumber](https://...) dari >= 2 domain berbeda.`,
+        `- Isi id dan en MASING-MASING wajib 950-1400 kata (minimal ${MIN_WORDS} kata — tulis 4-5 bagian ##, tiap bagian 2-3 paragraf penuh @ 90-140 kata, jangan terlalu ringkas), memuat minimal ${MIN_LINKS} tautan markdown [nama sumber](https://...) dari >= 2 domain berbeda.`,
         "- PENTING TENTANG TAUTAN: Jangan pernah mengarang URL artikel panjang dengan tahun/slug! Pakai tautan sumber nyata di atas atau halaman beranda resmi yang pasti hidup (misal: https://news.ycombinator.com/, https://arstechnica.com/, https://techcrunch.com/, https://www.theverge.com/, https://github.com/, https://developer.mozilla.org/).",
         "Tulis sekarang. Ingat: JSON valid saja.",
     ]
@@ -1145,9 +1145,10 @@ async function main(): Promise<void> {
         !args["no-link-check"],
     );
     let attempts = 0;
-    while (problems.length > 0 && attempts < 2) {
+    while (problems.length > 0 && attempts < 3) {
         attempts += 1;
-        log(`mencoba ulang (${attempts}/2) dengan catatan perbaikan…`);
+        log(`mencoba ulang (${attempts}/3) dengan catatan perbaikan…`);
+        const needsMoreWords = problems.some((p) => p.includes("kata (min"));
         const previousDraftSummary = JSON.stringify({
             slug: data.slug,
             tags: data.tags,
@@ -1167,12 +1168,16 @@ async function main(): Promise<void> {
             ...problems.map((problem) => `- ${problem}`),
             "",
             "Perbaiki SEMUA masalah di atas secara langsung pada JSON LENGKAP:",
-            `- WAJIB: Pertahankan seluruh panjang artikel! Masing-masing versi id dan en HARUS minimal ${MIN_WORDS} kata (target 900-1300 kata). JANGAN diringkas!`,
+            needsMoreWords
+                ? `- KRITIS (JUMLAH KATA KURANG): Perpanjang isi id dan en secara signifikan menjadi 950-1300 kata per bahasa (WAJIB >= ${MIN_WORDS} kata)! Tambahkan 1-2 subjudul ## baru dan perluas setiap paragraf dengan analisis teknis, dampak bisnis, dan contoh nyata.`
+                : `- WAJIB: Pertahankan seluruh panjang artikel! Masing-masing versi id dan en HARUS minimal ${MIN_WORDS} kata (target 950-1300 kata). JANGAN diringkas!`,
             `- Pastikan judul id & en masing-masing maksimal ${MAX_TITLE} karakter.`,
             `- Pastikan masing-masing versi id & en memiliki minimal ${MIN_LINKS} tautan markdown [teks](https://...) dari minimal 2 domain berbeda, HANYA memakai URL sumber nyata atau beranda resmi yang pasti hidup (contoh: https://news.ycombinator.com/, https://arstechnica.com/, https://techcrunch.com/, https://www.theverge.com/). Ganti setiap tautan mati (404/410) dengan beranda resmi sumbernya.`,
             "- Jangan memakai tanda kutip ganda (\") di dalam isi teks artikel.",
             "- Balas HANYA JSON valid lengkap dengan format yang sama (id dan en).",
         ].join("\n");
+        const activeTargets =
+            attempts === 3 && targets.length > 1 ? [...targets.slice(1), targets[0]] : targets;
         data = await callModel(
             [
                 { role: "system", content: systemPrompt },
@@ -1180,7 +1185,7 @@ async function main(): Promise<void> {
                 { role: "assistant", content: previousDraftSummary },
                 { role: "user", content: feedback },
             ],
-            targets,
+            activeTargets,
         );
         problems = await collectProblems(
             data,
