@@ -52,12 +52,9 @@ const MAX_TITLE = 70;
 const DEFAULT_ER_MODELS = [
     "free-combo",
     "vps-home-hermes-combo",
-    "gemini-3.8-flash-medium",
-    "gemini-3.8-flash-high",
-    "gemini-3.8-flash",
-    "gemini-3.8-flash-low",
-    "claude-sonnet-4-6",
-    "gpt-oss-120b-medium",
+    "openrouter/openrouter/free",
+    "cf/@cf/zai-org/glm-4.7-flash",
+    "gemini/gemini-3-flash-preview",
 ];
 
 const DEFAULT_CF_MODELS = [
@@ -472,8 +469,32 @@ async function resolveModelsForTarget(
                     apiKey,
                     timeoutMs: 5_000,
                 });
-                const ids = live.models.map((m) => m.id);
-                for (const id of ids) {
+                const routerIds = live.models
+                    .filter((m) => {
+                        const lower = m.id.toLowerCase();
+                        if (
+                            lower.includes("gguf") ||
+                            lower.includes("0.8b") ||
+                            m.provider === "llamacpp" ||
+                            m.provider === "agy"
+                        ) {
+                            return false;
+                        }
+                        return (
+                            m.id === "free-combo" ||
+                            m.id === "vps-home-hermes-combo" ||
+                            m.id.startsWith("cf/") ||
+                            m.id.startsWith("nvidia/") ||
+                            m.id.startsWith("gemini/") ||
+                            m.id.startsWith("openrouter/")
+                        );
+                    })
+                    .map((m) => m.id);
+                const ids =
+                    routerIds.length > 0
+                        ? routerIds
+                        : live.models.map((m) => m.id);
+                for (const id of ids.slice(0, 5)) {
                     if (!resolved.includes(id)) resolved.push(id);
                 }
                 if (live.source !== "fallback" && ids.length > 0) {
@@ -489,7 +510,7 @@ async function resolveModelsForTarget(
         if (!resolved.includes(d)) resolved.push(d);
     }
 
-    return resolved;
+    return resolved.slice(0, 6);
 }
 
 async function getProviderTargets(): Promise<ProviderTarget[]> {
@@ -506,7 +527,7 @@ async function getProviderTargets(): Promise<ProviderTarget[]> {
             "https://ajoroby.is-a.dev";
         const baseUrl = (rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`).replace(/\/+$/, "");
         try {
-            const res = await fetchWithTimeout(`${baseUrl}/api/ai/active-config?task=blog`, {}, 3_000);
+            const res = await fetchWithTimeout(`${baseUrl}/api/ai/active-config?task=blog`, {}, 8_000);
             if (res.ok) {
                 const json = (await res.json()) as {
                     success: boolean;
@@ -587,7 +608,7 @@ async function getProviderTargets(): Promise<ProviderTarget[]> {
 async function callSingleProvider(
     messages: { role: string; content: string }[],
     target: ProviderTarget,
-): Promise<string> {
+): Promise<Generated> {
     const { apiKey, baseUrl, models, providerName } = target;
     if (!apiKey) {
         throw new Error(`Kunci API untuk provider ${providerName} tidak diset`);
@@ -598,64 +619,71 @@ async function callSingleProvider(
     const orderedModels = models.length > 0 ? models : [defaultModel];
 
     let lastError = "";
-    for (let round = 0; round < 2; round += 1) {
-        for (const model of orderedModels) {
-            try {
-                const response = await fetchGatewayWithTimeout(
-                    chatCompletionsUrl,
-                    {
-                        method: "POST",
-                        headers: buildGatewayHeaders(apiKey),
-                        body: JSON.stringify({
-                            model,
-                            messages,
-                            temperature: 0.95,
-                            max_tokens: 8192,
-                            stream: true,
-                        }),
-                    },
-                    180_000,
-                );
-                if (!response.ok) {
-                    const raw = await response.text().catch(() => "");
-                    const mapped = mapGatewayHttpError(response.status, raw, chatCompletionsUrl);
-                    lastError = `${model}: ${mapped.message}${mapped.detail ? ` (${mapped.detail.slice(0, 120)})` : ""}`;
-                    log(`[${providerName}] ${lastError}`);
-                    if (mapped.status === 401 || mapped.status === 403) {
-                        throw mapped;
-                    }
-                    await sleep(2_000);
-                    continue;
-                }
-
-                let content = "";
-                for await (const delta of iterateOpenAISseStream(response)) {
-                    const textDelta = delta.content || delta.reasoningContent;
-                    if (textDelta) {
-                        content += textDelta;
-                    }
-                }
-
-                if (!content) {
-                    lastError = `${model}: balasan kosong`;
-                    log(`[${providerName}] ${lastError}`);
-                    continue;
-                }
-                log(`model terpakai: ${model} (${providerName})`);
-                return content;
-            } catch (error) {
-                if (
-                    error instanceof AiGatewayError &&
-                    (error.status === 401 || error.status === 403)
-                ) {
-                    throw error;
-                }
-                lastError = `${model}: ${(error as Error).message}`;
+    for (const model of orderedModels) {
+        try {
+            const response = await fetchGatewayWithTimeout(
+                chatCompletionsUrl,
+                {
+                    method: "POST",
+                    headers: buildGatewayHeaders(apiKey),
+                    body: JSON.stringify({
+                        model,
+                        messages,
+                        temperature: 0.95,
+                        max_tokens: 8192,
+                        stream: true,
+                        enable_thinking: false,
+                        thinking: false,
+                        chat_template_kwargs: { enable_thinking: false },
+                    }),
+                },
+                120_000,
+            );
+            if (!response.ok) {
+                const raw = await response.text().catch(() => "");
+                const mapped = mapGatewayHttpError(response.status, raw, chatCompletionsUrl);
+                lastError = `${model}: ${mapped.message}${mapped.detail ? ` (${mapped.detail.slice(0, 120)})` : ""}`;
                 log(`[${providerName}] ${lastError}`);
-                await sleep(2_000);
+                if (mapped.status === 401 || mapped.status === 403) {
+                    throw mapped;
+                }
+                await sleep(1_500);
+                continue;
             }
+
+            let content = "";
+            for await (const delta of iterateOpenAISseStream(response)) {
+                if (delta.content) {
+                    content += delta.content;
+                }
+            }
+
+            if (!content) {
+                lastError = `${model}: balasan kosong`;
+                log(`[${providerName}] ${lastError}`);
+                continue;
+            }
+
+            try {
+                const parsed = parseGenerated(content);
+                log(`model terpakai: ${model} (${providerName})`);
+                return parsed;
+            } catch (parseErr) {
+                lastError = `${model}: ${(parseErr as Error).message}`;
+                log(`[${providerName}] ${lastError}, mencoba model berikutnya...`);
+                continue;
+            }
+        } catch (error) {
+            if (
+                error instanceof AiGatewayError &&
+                (error.status === 401 || error.status === 403)
+            ) {
+                throw error;
+            }
+            lastError = `${model}: ${(error as Error).message}`;
+            log(`[${providerName}] ${lastError}`);
+            await sleep(1_500);
         }
-        log(`semua model pada ${providerName} gagal pada putaran ini, mencoba lagi…`);
     }
 
     throw new Error(`semua model pada ${providerName} gagal (${lastError})`);
@@ -664,7 +692,7 @@ async function callSingleProvider(
 async function callModel(
     messages: { role: string; content: string }[],
     targets: ProviderTarget[],
-): Promise<string> {
+): Promise<Generated> {
     let lastError = "";
     for (const target of targets) {
         try {
@@ -1089,14 +1117,13 @@ async function main(): Promise<void> {
     const targets = await getProviderTargets();
     log(`target provider siap: ${targets.map((t) => `${t.providerName} [${t.models.slice(0, 3).join(", ")}]`).join(" -> ")}`);
 
-    const content = await callModel(
+    let data = await callModel(
         [
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt },
         ],
         targets,
     );
-    let data = parseGenerated(content);
     let problems = await collectProblems(
         data,
         existingSlugs,
@@ -1113,14 +1140,13 @@ async function main(): Promise<void> {
             "JSON LENGKAP dari awal (jangan hanya menambal sebagian):",
             ...problems.map((problem) => `- ${problem}`),
         ].join("\n");
-        const retry = await callModel(
+        data = await callModel(
             [
                 { role: "system", content: systemPrompt },
                 { role: "user", content: feedback },
             ],
             targets,
         );
-        data = parseGenerated(retry);
         problems = await collectProblems(
             data,
             existingSlugs,
