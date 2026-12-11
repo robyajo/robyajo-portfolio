@@ -108,7 +108,7 @@ jobs:
         run: pnpm tsx scripts/blog-autopilot.ts --sync
 
       - name: Laporkan kegagalan sebagai issue
-        if: failure()
+        if: failure() && inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

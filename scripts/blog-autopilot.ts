@@ -409,6 +409,10 @@ function buildUserPrompt(
             ? `Jangan mengulang topik berikut: ${avoid.slice(-25).join("; ")}.`
             : "",
         "",
+        "Checklist singkat sebelum menjawab:",
+        `- Panjang judul id dan judul en MASING-MASING maksimal ${MAX_TITLE} karakter (singkat & padat).`,
+        "- Deskripsi id dan en masing-masing 110-155 karakter, tanpa titik di akhir.",
+        `- Isi id dan en masing-masing minimal ${MIN_WORDS} kata, memuat minimal ${MIN_LINKS} tautan markdown [nama sumber](https://...) dari >= 2 domain berbeda.`,
         "Tulis sekarang. Ingat: JSON valid saja.",
     ]
         .filter(Boolean)
@@ -1133,16 +1137,35 @@ async function main(): Promise<void> {
     while (problems.length > 0 && attempts < 2) {
         attempts += 1;
         log(`mencoba ulang (${attempts}/2) dengan catatan perbaikan…`);
+        const previousDraftSummary = JSON.stringify({
+            slug: data.slug,
+            tags: data.tags,
+            id: {
+                title: data.id.title,
+                description: data.id.description,
+                lines: data.id.body.split("\n"),
+            },
+            en: {
+                title: data.en.title,
+                description: data.en.description,
+                lines: data.en.body.split("\n"),
+            },
+        });
         const feedback = [
-            userPrompt,
-            "",
-            "Draf sebelumnya ditolak. Perbaiki masalah berikut lalu tulis ulang",
-            "JSON LENGKAP dari awal (jangan hanya menambal sebagian):",
+            "Draf sebelumnya ditolak oleh validator karena masalah berikut:",
             ...problems.map((problem) => `- ${problem}`),
+            "",
+            "Perbaiki SEMUA masalah di atas secara langsung pada JSON LENGKAP di bawah ini:",
+            `- Pastikan judul id & en maksimal ${MAX_TITLE} karakter.`,
+            `- Pastikan masing-masing versi id & en memiliki minimal ${MIN_LINKS} tautan markdown [teks](https://...) dari minimal 2 domain berbeda (contoh: [Hacker News](https://news.ycombinator.com/), [Ars Technica](https://arstechnica.com/), [TechCrunch](https://techcrunch.com/)).`,
+            "- Jangan memakai tanda kutip ganda (\") di dalam isi teks artikel.",
+            "- Balas HANYA JSON valid lengkap dengan format yang sama (id dan en).",
         ].join("\n");
         data = await callModel(
             [
                 { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt },
+                { role: "assistant", content: previousDraftSummary },
                 { role: "user", content: feedback },
             ],
             targets,
