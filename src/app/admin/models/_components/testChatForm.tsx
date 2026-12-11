@@ -133,11 +133,21 @@ export function TestChatForm({
 
       if (!res.ok) {
         const errorJson = await res.json().catch(() => null);
-        const errMsg =
-          errorJson?.error ||
-          errorJson?.detail ||
-          `Eror pengujian (HTTP ${res.status})`;
-        setErrorStatus(`HTTP ${res.status}: ${errMsg}`);
+        const baseMsg =
+          errorJson?.error || `Eror pengujian (HTTP ${res.status})`;
+        const detailMsg =
+          errorJson?.detail && errorJson.detail !== baseMsg
+            ? ` (${errorJson.detail})`
+            : "";
+        setErrorStatus(`HTTP ${res.status}: ${baseMsg}${detailMsg}`);
+        setIsLoading(false);
+        return;
+      }
+
+      const contentType = res.headers.get("content-type")?.toLowerCase() || "";
+      if (contentType.includes("application/json")) {
+        const json = await res.json();
+        setResponseOutput(json?.content || "");
         setIsLoading(false);
         return;
       }

@@ -77,8 +77,24 @@ pnpm dev                     # http://localhost:3000
 | ------ | ---------------------- | --------------------------------------------------------- |
 | PostgreSQL | guestbook, comments, projects, links | [neon.tech](https://neon.tech) (free tier works) |
 | Auth   | guestbook posting, comments, `/admin` | OAuth GitHub/Google via NextAuth (lihat `.env.example`) |
+| AI Gateway (`er-ai-rest`) | chatbot (`/api/chat`), `/api/ai/models`, `/admin/models`, `blog-autopilot` | Set `AI_GATEWAY_BASE_URL`, `AI_GATEWAY_API_KEY`, dan `AI_DEFAULT_MODEL=free-combo` di `.env.local` |
 
 Full variable reference: [`.env.example`](.env.example). Sign-in uses GitHub/Google OAuth directly; penghapusan data bisa diminta via email di halaman privacy-policy.
+
+### AI Gateway Setup (`er-ai-rest`)
+
+1. Salin `.env.example` ke `.env.local` (jangan pernah commit `.env` atau `.env.local`).
+2. Isi `AI_GATEWAY_BASE_URL=https://er-ai-api.mooo.com/v1` (atau `https://er-ai-api.mooo.com/router/v1` jika hanya ingin rute `/router/*`), `AI_GATEWAY_API_KEY=<API_KEY_atau_ROUTER_API_KEY>`, dan `AI_DEFAULT_MODEL=free-combo`.
+3. Uji koneksi gateway secara lokal sebelum menjalankan server dev:
+   ```bash
+   curl -s https://er-ai-api.mooo.com/health
+   # Setelah AI_GATEWAY_API_KEY diisi di .env.local:
+   curl -s -H "Authorization: Bearer $AI_GATEWAY_API_KEY" https://er-ai-api.mooo.com/router/v1/models
+   ```
+4. Endpoint lokal yang tersedia:
+   - `GET /api/ai/health` — cek kesehatan gateway (`/health` & `/router/status` untuk admin).
+   - `GET /api/ai/models` — daftar model live dari gateway (cache 60 detik, fallback otomatis ke `free-combo`).
+   - `POST /api/chat` — mendukung streaming SSE (`stream: true`) maupun non-streaming JSON (`stream: false`), serta opsional memori percakapan Hermes (`sessionId` / `X-Hermes-Session-Id`).
 
 ---
 

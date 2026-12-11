@@ -2,6 +2,13 @@ import { db } from "@/lib/db";
 import { aiModels, aiProviders, aiSettings } from "@/lib/schema";
 import { eq } from "drizzle-orm";
 import type { AiModelRow, AiProviderRow, AiSettingRow } from "@/lib/ai-schema";
+import {
+  getGatewayEnvConfig,
+  resolveCloudflareCredentials,
+  resolveErAiRestCredentials,
+  resolveGatewayUrls,
+  sanitizeEnvSecret,
+} from "@/lib/ai-gateway";
 
 export interface ResolvedAiConfig {
   task: "chat" | "blog";
@@ -80,11 +87,12 @@ export async function getFallbackAiConfig(
           .where(eq(aiModels.providerId, targetProviderId))
           .limit(1);
 
+        const envCfg = getGatewayEnvConfig();
         const modelId =
           model?.modelId ||
           (targetProviderId === "cloudflare"
             ? "@cf/zai-org/glm-4.7-flash"
-            : "gemini-3.8-flash-medium");
+            : envCfg.defaultModel);
 
         const mockSetting = {
           task: primaryConfig.task,
@@ -106,22 +114,48 @@ export async function getFallbackAiConfig(
   }
 
   if (targetProviderId === "cloudflare") {
-    const cf = getEnvFallback("chat");
-    return {
-      ...cf,
-      task: primaryConfig.task,
-      temperature: primaryConfig.temperature,
-      maxTokens: primaryConfig.maxTokens,
-    };
-  } else {
-    const er = getEnvFallback("blog");
-    return {
-      ...er,
-      task: primaryConfig.task,
-      temperature: primaryConfig.temperature,
-      maxTokens: primaryConfig.maxTokens,
-    };
+    return getCloudflareEnvFallback(
+      primaryConfig.task,
+      primaryConfig.temperature,
+      primaryConfig.maxTokens,
+    );
   }
+
+  const er = getEnvFallback(primaryConfig.task);
+  return {
+    ...er,
+    temperature: primaryConfig.temperature,
+    maxTokens: primaryConfig.maxTokens,
+  };
+}
+
+/** Resolves endpoint URL and API key for a DB provider + model without hardcoded secrets. */
+export function resolveProviderEndpoint(
+  provider: Pick<AiProviderRow, "id" | "baseUrl" | "apiKey">,
+  modelId: string,
+): { endpointUrl: string; apiKey: string } {
+  if (provider.id === "cloudflare") {
+    const cf = resolveCloudflareCredentials({
+      providerBaseUrl: provider.baseUrl,
+      providerApiKey: provider.apiKey,
+    });
+    return { endpointUrl: cf.endpointUrl, apiKey: cf.apiKey };
+  }
+
+  if (provider.id === "er-ai-rest") {
+    const er = resolveErAiRestCredentials({
+      providerBaseUrl: provider.baseUrl,
+      providerApiKey: provider.apiKey,
+      modelId,
+    });
+    return { endpointUrl: er.endpointUrl, apiKey: er.apiKey };
+  }
+
+  const urls = resolveGatewayUrls(provider.baseUrl);
+  return {
+    endpointUrl: urls.chatCompletionsUrl,
+    apiKey: sanitizeEnvSecret(provider.apiKey),
+  };
 }
 
 function resolveEndpoint(
@@ -129,58 +163,7 @@ function resolveEndpoint(
   setting: typeof aiSettings.$inferSelect,
   provider: typeof aiProviders.$inferSelect,
 ): ResolvedAiConfig {
-  const cleanBase = provider.baseUrl.trim().replace(/\/+$/, "");
-  let endpointUrl = "";
-  let apiKey = provider.apiKey?.trim() || "";
-
-  if (provider.id === "cloudflare") {
-    // Cloudflare AI Gateway OpenAI-compatible endpoint
-    endpointUrl = cleanBase.endsWith("/chat/completions")
-      ? cleanBase
-      : cleanBase.endsWith("/v1")
-        ? `${cleanBase}/chat/completions`
-        : `${cleanBase}/v1/chat/completions`;
-
-    if (!apiKey) {
-      apiKey =
-        process.env.CF_GATEWAY_API_KEY ||
-        process.env.CHAT_LLM_API_KEY ||
-        "er_live_dev_user_7b24ca112399adfa4388eac1";
-    }
-  } else if (provider.id === "er-ai-rest") {
-    // AI Gateway Bersama (er-ai-rest)
-    // Cek jenis model untuk routing prefix /agy atau /llama bila diperlukan
-    const modelLower = setting.modelId.toLowerCase();
-    const isCloudModel =
-      modelLower.startsWith("gemini") ||
-      modelLower.startsWith("claude") ||
-      modelLower.startsWith("gpt-oss");
-
-    if (isCloudModel) {
-      endpointUrl = `${cleanBase}/agy/v1/chat/completions`;
-      if (!apiKey) {
-        apiKey =
-          process.env.AGY_API_KEY ||
-          process.env.LLM_API_KEY ||
-          process.env.CHAT_LLM_API_KEY ||
-          "sk-agy-cloud-only-token-8060";
-      }
-    } else {
-      // Local llama.cpp model
-      endpointUrl = `${cleanBase}/llama/v1/chat/completions`;
-      if (!apiKey) {
-        apiKey =
-          process.env.LLAMA_API_KEY ||
-          process.env.LLM_API_KEY ||
-          "sk-llama-local-token-8060";
-      }
-    }
-  } else {
-    // Generic OpenAI compatible
-    endpointUrl = cleanBase.endsWith("/chat/completions")
-      ? cleanBase
-      : `${cleanBase}/v1/chat/completions`;
-  }
+  const { endpointUrl, apiKey } = resolveProviderEndpoint(provider, setting.modelId);
 
   return {
     task,
@@ -198,71 +181,76 @@ function resolveEndpoint(
   };
 }
 
+function getCloudflareEnvFallback(
+  task: "chat" | "blog",
+  temperature?: number,
+  maxTokens?: number,
+): ResolvedAiConfig {
+  const cf = resolveCloudflareCredentials();
+  const modelId =
+    process.env.CF_GATEWAY_MODEL ||
+    process.env.CHAT_LLM_MODEL ||
+    "@cf/zai-org/glm-4.7-flash";
+
+  return {
+    task,
+    providerId: "cloudflare",
+    providerName: "Cloudflare AI Gateway (Fallback)",
+    modelId,
+    endpointUrl: cf.endpointUrl,
+    apiKey: cf.apiKey,
+    enableThinking: process.env.CF_GATEWAY_ENABLE_THINKING === "true",
+    reasoningEffort: process.env.CF_GATEWAY_REASONING_EFFORT || "medium",
+    temperature: temperature ?? (task === "blog" ? 0.95 : 0.7),
+    maxTokens: maxTokens ?? (task === "blog" ? 8192 : 1024),
+    isDbDriven: false,
+  };
+}
+
 function getEnvFallback(task: "chat" | "blog"): ResolvedAiConfig {
+  const envCfg = getGatewayEnvConfig();
+  const resolved = resolveErAiRestCredentials({ modelId: envCfg.defaultModel });
+
   if (task === "chat") {
-    const cfUrl =
-      process.env.CF_GATEWAY_URL ||
-      process.env.LLM_API_URL ||
-      "https://er-ai-gateway.duckdns.org/v1/chat/completions";
-
-    const apiKey =
-      process.env.CF_GATEWAY_API_KEY ||
-      process.env.CHAT_LLM_API_KEY ||
-      process.env.LLAMA_API_KEY ||
-      "er_live_dev_user_7b24ca112399adfa4388eac1";
-
     const modelId =
-      process.env.CF_GATEWAY_MODEL ||
-      process.env.CHAT_LLM_MODEL ||
-      process.env.LLM_MODEL ||
-      "@cf/zai-org/glm-4.7-flash";
-
-    const enableThinking = process.env.CF_GATEWAY_ENABLE_THINKING === "true";
-    const reasoningEffort = process.env.CF_GATEWAY_REASONING_EFFORT || "medium";
+      process.env.AI_DEFAULT_MODEL?.trim() ||
+      process.env.CHAT_LLM_MODEL?.trim() ||
+      process.env.LLM_MODEL?.trim() ||
+      envCfg.defaultModel;
 
     return {
       task: "chat",
-      providerId: "cloudflare",
-      providerName: "Cloudflare AI Gateway (Fallback)",
+      providerId: "er-ai-rest",
+      providerName: "AI Gateway Pribadi (er-ai-rest)",
       modelId,
-      endpointUrl: cfUrl,
-      apiKey,
-      enableThinking,
-      reasoningEffort,
+      endpointUrl: resolved.endpointUrl,
+      apiKey: resolved.apiKey,
+      enableThinking:
+        process.env.AI_ENABLE_THINKING === "true" ||
+        process.env.CF_GATEWAY_ENABLE_THINKING === "true",
+      reasoningEffort:
+        process.env.AI_REASONING_EFFORT ||
+        process.env.CF_GATEWAY_REASONING_EFFORT ||
+        "medium",
       temperature: 0.7,
       maxTokens: 1024,
       isDbDriven: false,
     };
   }
 
-  // Task: blog
-  const rawBase =
-    process.env.AGY_BASE_URL ||
-    process.env.LLM_BASE_URL ||
-    "https://er-ai-api.mooo.com";
-  const cleaned = rawBase.trim().replace(/\/+$/, "");
-  const endpointUrl = cleaned.endsWith("/agy/v1")
-    ? `${cleaned}/chat/completions`
-    : `${cleaned}/agy/v1/chat/completions`;
-
-  const apiKey =
-    process.env.AGY_API_KEY ||
-    process.env.LLM_API_KEY ||
-    process.env.GEMINI_API_KEY ||
-    "sk-agy-cloud-only-token-8060";
-
   const modelId =
-    process.env.BLOG_LLM_MODEL ||
+    process.env.AI_DEFAULT_MODEL?.trim() ||
+    process.env.BLOG_LLM_MODEL?.trim() ||
     process.env.LLM_MODELS?.split(",")[0]?.trim() ||
-    "gemini-3.8-flash-medium";
+    envCfg.defaultModel;
 
   return {
     task: "blog",
     providerId: "er-ai-rest",
-    providerName: "AI Gateway Bersama (Fallback)",
+    providerName: "AI Gateway Pribadi (er-ai-rest)",
     modelId,
-    endpointUrl,
-    apiKey,
+    endpointUrl: resolved.endpointUrl,
+    apiKey: resolved.apiKey,
     enableThinking: false,
     reasoningEffort: "medium",
     temperature: 0.95,

@@ -1,6 +1,12 @@
 import { logChatMessage } from "@/lib/chat-logger";
 import { siteConfig } from "@/lib/config";
 import { getActiveAiConfig, getFallbackAiConfig } from "@/lib/ai-config";
+import {
+  AiGatewayError,
+  createChatCompletion,
+  streamChatCompletion,
+  type GatewayChatMessage,
+} from "@/lib/ai-gateway";
 import { getProjectBySlug } from "@/lib/projects";
 import { getAuth } from "@/lib/auth";
 import { getPageChatTemplate } from "@/lib/page-chat-context";
@@ -415,209 +421,259 @@ Pengunjung saat ini sedang berada langsung di halaman di atas. Jika pengunjung m
 
     // Konfigurasi endpoint & credentials (Prioritas: Database ai_settings -> Fallback Env)
     let activeAi = await getActiveAiConfig("chat");
-    let gatewayUrl = activeAi.endpointUrl;
-    let apiKey = activeAi.apiKey;
-    let model = activeAi.modelId;
-    let enableThinking = activeAi.enableThinking;
-    let reasoningEffort = activeAi.reasoningEffort;
-    let temperature = activeAi.temperature;
-    let maxTokens = activeAi.maxTokens;
+    const wantStream = body?.stream !== false;
+    const hermesSessionId =
+      typeof body?.sessionId === "string" && body.sessionId.trim()
+        ? body.sessionId.trim()
+        : req.headers.get("x-hermes-session-id")?.trim() || undefined;
+    const useHermesMemory =
+      typeof body?.useHermesMemory === "boolean"
+        ? body.useHermesMemory
+        : process.env.AI_HERMES_MEMORY === "true";
+    const requestModel =
+      isAdmin && typeof body?.model === "string" && body.model.trim()
+        ? body.model.trim()
+        : activeAi.modelId;
 
-    const getHeaders = (key: string) => {
-      const h: Record<string, string> = { "Content-Type": "application/json" };
-      if (key) h["Authorization"] = `Bearer ${key}`;
-      return h;
-    };
+    const gatewayMessages: GatewayChatMessage[] = [
+      { role: "system", content: dynamicSystemPrompt },
+      ...recentMessages.map((msg) => ({
+        role: (msg.role === "assistant" ? "assistant" : "user") as
+          | "assistant"
+          | "user",
+        content: msg.content,
+      })),
+    ];
 
-    // Panggil model pada AI Gateway aktif
-    let response = await fetch(gatewayUrl, {
-      method: "POST",
-      headers: getHeaders(apiKey),
-      signal: req.signal,
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: dynamicSystemPrompt },
-          ...recentMessages,
-        ],
-        stream: true,
-        max_tokens: maxTokens,
-        temperature: temperature,
-        enable_thinking: enableThinking,
-        thinking: enableThinking,
-        reasoning_effort: reasoningEffort,
-        chat_template_kwargs: { enable_thinking: enableThinking },
-      }),
-    });
-
-    // Otomatis failover ke provider cadangan bila provider utama mengalami gangguan 502/503/server error
-    if (!response.ok || !response.body) {
-      if (response.status >= 500) {
-        console.warn(
-          `[chat] Provider utama ${activeAi.providerId} (${model}) gagal HTTP ${response.status}. Mencoba failover provider...`,
-        );
-        const fallbackAi = await getFallbackAiConfig(activeAi);
-        if (fallbackAi && fallbackAi.providerId !== activeAi.providerId) {
-          activeAi = fallbackAi;
-          gatewayUrl = activeAi.endpointUrl;
-          apiKey = activeAi.apiKey;
-          model = activeAi.modelId;
-          enableThinking = activeAi.enableThinking;
-          reasoningEffort = activeAi.reasoningEffort;
-          temperature = activeAi.temperature;
-          maxTokens = activeAi.maxTokens;
-
-          const fbResponse = await fetch(gatewayUrl, {
-            method: "POST",
-            headers: getHeaders(apiKey),
-            signal: req.signal,
-            body: JSON.stringify({
-              model,
-              messages: [
-                { role: "system", content: dynamicSystemPrompt },
-                ...recentMessages,
-              ],
-              stream: true,
-              max_tokens: maxTokens,
-              temperature: temperature,
-              enable_thinking: enableThinking,
-              thinking: enableThinking,
-              reasoning_effort: reasoningEffort,
-              chat_template_kwargs: { enable_thinking: enableThinking },
-            }),
-          }).catch(() => null);
-
-          if (fbResponse && fbResponse.ok && fbResponse.body) {
-            response = fbResponse;
-          }
-        }
-      }
-    }
-
-    if (!response.ok || !response.body) {
-      const errorText = await response.text().catch(() => "");
-      if (lastUserPrompt) {
-        void logChatMessage({
-          channel,
-          headers: req.headers,
-          userPrompt: lastUserPrompt,
-          aiResponse: `[GATEWAY_ERROR ${response.status}] ${errorText.slice(0, 500)}`,
-          path: activePathname,
-          provider: activeAi.providerName || activeAi.providerId || "Default",
-          modelId: model,
-        });
-      }
-      return NextResponse.json(
-        {
-          error: "Gagal terhubung ke AI Gateway.",
-          status: response.status,
-          detail: errorText,
-        },
-        { status: response.status || 502 },
-      );
-    }
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    const encoder = new TextEncoder();
-
-    let hasLogged = false;
-    let fullAiResponse = "";
-
-    const doSaveChatLog = async (fallbackResponse?: string) => {
-      if (hasLogged || !lastUserPrompt) return;
-      hasLogged = true;
+    const doSaveChatLog = async (aiResponse: string, modelId: string, providerName: string) => {
+      if (!lastUserPrompt) return;
       try {
         await logChatMessage({
           channel,
           headers: req.headers,
           userPrompt: lastUserPrompt,
-          aiResponse: fullAiResponse || fallbackResponse || "",
+          aiResponse,
           path: activePathname,
-          provider: activeAi.providerName || activeAi.providerId || "Default",
-          modelId: model,
+          provider: providerName,
+          modelId,
         });
       } catch (err) {
         console.error("[chat] Gagal mencatat log obrolan AI:", err);
       }
     };
 
+    const callChatForConfig = async (
+      cfg: typeof activeAi,
+      modelOverride?: string,
+    ) => {
+      const commonParams = {
+        endpointUrl: cfg.endpointUrl,
+        apiKey: cfg.apiKey,
+        model: modelOverride || cfg.modelId,
+        messages: gatewayMessages,
+        temperature: cfg.temperature,
+        maxTokens: cfg.maxTokens,
+        enableThinking: cfg.enableThinking,
+        reasoningEffort: cfg.reasoningEffort,
+        hermesSessionId,
+        useHermesMemory,
+        signal: req.signal,
+        tools: isAdmin && Array.isArray(body?.tools) ? body.tools : undefined,
+      };
+
+      if (wantStream) {
+        const streamRes = await streamChatCompletion(commonParams);
+        const iterator = streamRes.iterate();
+        try {
+          const first = await iterator.next();
+          return {
+            mode: "stream" as const,
+            result: streamRes,
+            iterator,
+            firstDelta: first.done ? null : first.value,
+          };
+        } catch (err) {
+          await iterator.return?.(undefined).catch(() => {});
+          await streamRes.response.body?.cancel().catch(() => {});
+          throw err;
+        }
+      }
+      return { mode: "json" as const, result: await createChatCompletion(commonParams) };
+    };
+
+    const createPublicThinkFilter = () => {
+      let insideThinkTag = false;
+      let isThinkingProcess = false;
+
+      return (textDelta: string): string | null => {
+        if (!textDelta) return null;
+        if (textDelta.includes("<think>")) {
+          insideThinkTag = true;
+          return null;
+        }
+        if (textDelta.includes("</think>")) {
+          insideThinkTag = false;
+          return null;
+        }
+        if (insideThinkTag) return null;
+
+        if (
+          textDelta.includes("Thinking Process:") ||
+          textDelta.includes("Here's a thinking process")
+        ) {
+          isThinkingProcess = true;
+          return null;
+        }
+
+        if (isThinkingProcess) {
+          if (
+            textDelta.includes("\n\n\n") ||
+            (textDelta.includes("\n\n") &&
+              /^[A-ZHaloSelamat]/i.test(textDelta.trim()))
+          ) {
+            isThinkingProcess = false;
+          }
+          return null;
+        }
+
+        return textDelta;
+      };
+    };
+
+    let execution: Awaited<ReturnType<typeof callChatForConfig>>;
+    try {
+      execution = await callChatForConfig(activeAi, requestModel);
+    } catch (primaryErr) {
+      if (req.signal.aborted) {
+        return new Response(null, { status: 499 });
+      }
+
+      let finalErr =
+        primaryErr instanceof AiGatewayError
+          ? primaryErr
+          : new AiGatewayError({
+            status: 502,
+            code: "upstream_error",
+            message:
+              primaryErr instanceof Error
+                ? primaryErr.message
+                : "Gagal terhubung ke AI Gateway.",
+          });
+
+      // Failover hanya pada error server/jaringan/timeout (>= 500), bukan 401/403
+      if (finalErr.status >= 500) {
+        console.warn(
+          `[chat] Provider utama ${activeAi.providerId} (${requestModel}) gagal HTTP ${finalErr.status}. Mencoba failover provider...`,
+        );
+        const fallbackAi = await getFallbackAiConfig(activeAi);
+        if (fallbackAi && fallbackAi.providerId !== activeAi.providerId) {
+          try {
+            activeAi = fallbackAi;
+            execution = await callChatForConfig(activeAi);
+          } catch (fbErr) {
+            if (req.signal.aborted) {
+              return new Response(null, { status: 499 });
+            }
+            if (fbErr instanceof AiGatewayError) {
+              finalErr = fbErr;
+            }
+            execution = null as never;
+          }
+        } else {
+          execution = null as never;
+        }
+      } else {
+        execution = null as never;
+      }
+
+      if (!execution) {
+        await doSaveChatLog(
+          `[GATEWAY_ERROR ${finalErr.status}] ${finalErr.detail || finalErr.message}`.slice(0, 500),
+          requestModel,
+          activeAi.providerName || activeAi.providerId || "Default",
+        );
+        return NextResponse.json(
+          {
+            error: finalErr.message,
+            code: finalErr.code,
+            status: finalErr.status,
+            detail: finalErr.detail || "",
+          },
+          { status: finalErr.status || 502 },
+        );
+      }
+    }
+
+    const activeProviderName =
+      activeAi.providerName || activeAi.providerId || "Default";
+
+    // Mode non-streaming (stream: false)
+    if (execution.mode === "json") {
+      const cleaned = execution.result.content
+        .replace(/<think>[\s\S]*?<\/think>/gi, "")
+        .trim();
+      await doSaveChatLog(cleaned, execution.result.model, activeProviderName);
+      return NextResponse.json({
+        content: cleaned,
+        model: execution.result.model,
+        provider: activeAi.providerId,
+        usage: execution.result.usage,
+      });
+    }
+
+    // Mode streaming SSE (default)
+    const {
+      result: { response: upstreamRes, model: activeModelId },
+      iterator,
+      firstDelta,
+    } = execution;
+    const encoder = new TextEncoder();
+    const filterThink = createPublicThinkFilter();
+
+    let hasLogged = false;
+    let fullAiResponse = "";
+
+    const saveOnce = async (fallbackResponse?: string) => {
+      if (hasLogged) return;
+      hasLogged = true;
+      await doSaveChatLog(
+        fullAiResponse || fallbackResponse || "",
+        activeModelId,
+        activeProviderName,
+      );
+    };
+
+    const emitDelta = (
+      controller: ReadableStreamDefaultController<Uint8Array>,
+      content?: string,
+    ) => {
+      if (!content) return;
+      const visible = filterThink(content);
+      if (!visible) return;
+      fullAiResponse += visible;
+      controller.enqueue(encoder.encode(visible));
+    };
+
     const stream = new ReadableStream({
       async start(controller) {
-        let buffer = "";
-        let insideThinkTag = false;
-        let isThinkingProcess = false;
-
         try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split("\n");
-            buffer = lines.pop() || "";
-
-            for (const line of lines) {
-              const trimmed = line.trim();
-              if (!trimmed || trimmed === "data: [DONE]") continue;
-
-              if (trimmed.startsWith("data: ")) {
-                try {
-                  const data = JSON.parse(trimmed.slice(6));
-                  const textDelta = data.choices?.[0]?.delta?.content;
-
-                  if (textDelta) {
-                    if (textDelta.includes("<think>")) {
-                      insideThinkTag = true;
-                      continue;
-                    }
-                    if (textDelta.includes("</think>")) {
-                      insideThinkTag = false;
-                      continue;
-                    }
-                    if (insideThinkTag) {
-                      continue;
-                    }
-
-                    // Deteksi jika ada teks Thinking Process yang bocor
-                    if (
-                      textDelta.includes("Thinking Process:") ||
-                      textDelta.includes("Here's a thinking process")
-                    ) {
-                      isThinkingProcess = true;
-                      continue;
-                    }
-
-                    if (isThinkingProcess) {
-                      if (
-                        textDelta.includes("\n\n\n") ||
-                        (textDelta.includes("\n\n") &&
-                          /^[A-ZHaloSelamat]/i.test(textDelta.trim()))
-                      ) {
-                        isThinkingProcess = false;
-                      }
-                      continue;
-                    }
-
-                    fullAiResponse += textDelta;
-                    controller.enqueue(encoder.encode(textDelta));
-                  }
-                } catch {
-                  // Lewati chunk yang belum lengkap / bukan JSON
-                }
-              }
-            }
+          if (firstDelta) {
+            emitDelta(controller, firstDelta.content);
+          }
+          for await (const delta of iterator) {
+            emitDelta(controller, delta.content);
           }
         } catch (err) {
           controller.error(err);
         } finally {
-          await doSaveChatLog();
+          await saveOnce();
           controller.close();
         }
       },
       async cancel() {
-        reader.cancel().catch(() => { });
-        await doSaveChatLog("[Dibatalkan pengguna / Aborted]");
+        await iterator.return?.(undefined).catch(() => { });
+        await upstreamRes.body?.cancel().catch(() => { });
+        await saveOnce("[Dibatalkan pengguna / Aborted]");
       },
     });
 

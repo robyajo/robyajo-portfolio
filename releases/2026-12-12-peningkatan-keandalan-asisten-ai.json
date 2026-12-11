@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-12",
+  "type": "improvement",
+  "status": "published",
+  "title": {
+    "id": "Peningkatan Keandalan Asisten Interaktif & Pemantauan Layanan",
+    "en": "Interactive Assistant Reliability & Service Monitoring Upgrade"
+  },
+  "body": {
+    "id": "Memperbarui layanan asisten interaktif agar tetap sigap dengan peralihan jalur otomatis saat terjadi lonjakan beban, penyampaian pesan kesalahan yang lebih jelas bagi pengguna, serta pemantauan kesehatan layanan langsung dari panel pengelola (versi 3.1.0).",
+    "en": "Upgraded the interactive assistant to stay responsive with automatic routing fallback during peak traffic, clearer status feedback when connections are disrupted, and live service health monitoring in the management console (version 3.1.0)."
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Peralihan Layanan Otomatis: Asisten interaktif kini otomatis berpindah jalur layanan cadangan ketika jalur utama sibuk atau terganggu, sehingga pengunjung tetap memperoleh jawaban dengan lancar.",
+      "en": "Automatic Service Fallback: The interactive assistant now switches seamlessly to backup service routes when the primary route is busy or disrupted, keeping visitor conversations uninterrupted."
+    },
+    {
+      "type": "improvement",
+      "id": "Dukungan Mode Respons Lengkap & Penjelasan Kendala yang Ramah: Layanan percakapan mendukung pengiriman jawaban bertahap maupun utuh sekaligus, disertai pesan kendala yang sopan dan informatif bila akses terputus atau melewati batas waktu.",
+      "en": "Stream & Complete Response Support with Clear Notices: Conversations now support both real-time streaming and complete single-shot replies, paired with polite, clear error guidance when connections time out or require verification."
+    },
+    {
+      "type": "improvement",
+      "id": "Pembaruan Katalog & Pemeriksaan Kesehatan Layanan di Panel Pengelola: Pengelola dapat memantau ketersediaan layanan secara langsung dan menyegarkan daftar pilihan asisten secara otomatis tanpa pengaturan manual.",
+      "en": "Live Catalog & Health Check in Management Console: Administrators can now monitor real-time service availability and refresh assistant model choices automatically without manual setup."
+    }
+  ],
+  "source_key": "web"
+}

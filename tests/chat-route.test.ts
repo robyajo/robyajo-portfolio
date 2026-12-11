@@ -119,4 +119,113 @@ describe("POST /api/chat", () => {
 
     fetchSpy.mockRestore();
   });
+
+  it("supports non-streaming JSON responses when stream is false", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          model: "free-combo",
+          choices: [{ message: { role: "assistant", content: "Halo JSON" } }],
+          usage: { total_tokens: 12 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    const req = new Request("http://localhost:3000/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        stream: false,
+        messages: [{ role: "user", content: "Halo" }],
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.content).toBe("Halo JSON");
+    expect(json.model).toBe("free-combo");
+
+    fetchSpy.mockRestore();
+  });
+
+  it("surfaces 401/403 authentication errors clearly without masking", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { message: "Forbidden" } }), {
+        status: 403,
+      }),
+    );
+
+    const req = new Request("http://localhost:3000/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "Halo" }],
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.code).toBe("forbidden");
+    expect(json.error).toContain("403");
+
+    fetchSpy.mockRestore();
+  });
+
+  it("fails over when primary SSE stream emits an immediate upstream error", async () => {
+    const encoder = new TextEncoder();
+    const errorStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'data: {"error":{"message":"Error: authentication required"}}\n\n',
+          ),
+        );
+        controller.close();
+      },
+    });
+    const okStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'data: {"choices":[{"delta":{"content":"Fallback sukses!"}}]}\n\ndata: [DONE]\n\n',
+          ),
+        );
+        controller.close();
+      },
+    });
+
+    let callCount = 0;
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      callCount += 1;
+      if (callCount === 1) {
+        return new Response(errorStream, {
+          status: 200,
+          headers: { "Content-Type": "text/event-stream" },
+        });
+      }
+      return new Response(okStream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    });
+
+    const req = new Request("http://localhost:3000/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "Halo" }],
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).toBe("Fallback sukses!");
+    expect(callCount).toBe(2);
+
+    fetchSpy.mockRestore();
+  });
 });

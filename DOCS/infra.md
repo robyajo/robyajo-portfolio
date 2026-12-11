@@ -127,3 +127,9 @@ Konten: `content/blog/*.mdx` (4 postingan, frontmatter `title/description/date/t
 | `SHORTLINK_DOMAIN` / `NEXT_PUBLIC_SHORTLINK_DOMAIN` | Opsional | Mode shortlink multi-domain |
 | `NEXT_PUBLIC_BASE_URL` | Opsional | Override canonical URL (default ikut URL produksi Vercel) |
 | `IP_HASH_SALT` | Opsional | Hash IP untuk anti-spam guestbook/komentar |
+| `AI_GATEWAY_BASE_URL` | Opsional (default `https://er-ai-api.mooo.com/v1`) | Base URL OpenAI-compatible gateway (`er-ai-rest`), mendukung `/v1` atau `/router/v1` |
+| `AI_GATEWAY_API_KEY` | Ya (untuk fitur AI) | Bearer token (`API_KEY` / `ROUTER_API_KEY`) untuk autentikasi `er-ai-rest` |
+| `AI_DEFAULT_MODEL` | Opsional (default `free-combo`) | Model default untuk chat/blog (`free-combo` menyediakan auto-fallback gratis) |
+| `CF_GATEWAY_URL` / `CF_GATEWAY_API_KEY` | Opsional | Gateway cadangan (failover otomatis saat gateway utama error 5xx/timeout) |
+
+> Setup lokal AI Gateway (`er-ai-rest`): klien terpusat berada di `src/lib/ai-gateway.ts` (digunakan oleh `src/lib/ai-config.ts`, `/api/chat`, `/api/ai/models`, `/api/ai/health`, `/api/ai/test-chat`, `/admin/models`, dan `scripts/blog-autopilot.ts`). Daftar model ditarik dinamis dari `/router/v1/models` / `/v1/models` dengan cache 60 detik dan fallback otomatis ke `free-combo`.

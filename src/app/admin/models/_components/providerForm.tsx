@@ -58,7 +58,7 @@ export function ProviderForm({
           id="baseUrl"
           value={baseUrl}
           onChange={(e) => setBaseUrl(e.target.value)}
-          placeholder="https://er-ai-gateway.duckdns.org/v1 atau https://er-ai-api.mooo.com"
+          placeholder="https://er-ai-api.mooo.com/v1 atau https://er-ai-api.mooo.com/router/v1"
           required
         />
         <p className="text-xs text-muted-foreground">

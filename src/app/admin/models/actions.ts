@@ -13,7 +13,21 @@ import {
   type AiSettingInput,
   type AiSettingRow,
 } from "@/lib/ai-schema";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import {
+  buildGatewayHeaders,
+  checkGatewayHealth,
+  fetchGatewayWithTimeout,
+  getFallbackGatewayModels,
+  getGatewayEnvConfig,
+  getGatewayModels,
+  getRouterStatus,
+  resolveCloudflareCredentials,
+  resolveErAiRestCredentials,
+  resolveGatewayUrls,
+  sanitizeEnvSecret,
+  syncGatewayRouter,
+} from "@/lib/ai-gateway";
+import { asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 export interface AiDashboardData {
@@ -30,6 +44,53 @@ export interface RemoteModelItem {
   isThinkingSupported?: boolean;
   reasoningEffort?: "low" | "medium" | "high";
 }
+
+export interface GatewayDiagnostics {
+  baseUrl: string;
+  defaultModel: string;
+  hasApiKey: boolean;
+  health: Awaited<ReturnType<typeof checkGatewayHealth>>;
+  routerStatus: Awaited<ReturnType<typeof getRouterStatus>>;
+  liveModelsSource: "live" | "cache" | "fallback";
+  liveModelsCount: number;
+  liveModelsError?: string;
+}
+
+const FALLBACK_CLOUDFLARE_MODELS: RemoteModelItem[] = [
+  {
+    modelId: "@cf/zai-org/glm-4.7-flash",
+    name: "GLM-4.7 Flash",
+    family: "zai-org",
+    description: "Model multibahasa dan coding berkecepatan tinggi.",
+    isThinkingSupported: false,
+    reasoningEffort: "medium",
+  },
+  {
+    modelId: "@cf/qwen/qwen3-30b-a3b-fp8",
+    name: "Qwen3 30B (A3B FP8)",
+    family: "qwen",
+    description:
+      "MoE 30B, hanya 3B aktif/token. Mendukung reasoning dan function calling.",
+    isThinkingSupported: true,
+    reasoningEffort: "medium",
+  },
+  {
+    modelId: "@cf/openai/gpt-oss-20b",
+    name: "GPT-OSS 20B",
+    family: "openai",
+    description: "Model open-weights OpenAI untuk penalaran umum dan agen.",
+    isThinkingSupported: false,
+    reasoningEffort: "medium",
+  },
+  {
+    modelId: "@cf/google/gemma-4-26b-a4b-it",
+    name: "Gemma 4 26B IT",
+    family: "google",
+    description: "Model instruksi multimodal efisien dari Google.",
+    isThinkingSupported: false,
+    reasoningEffort: "medium",
+  },
+];
 
 export async function getAiDashboardData(): Promise<AiDashboardData> {
   await assertAdmin();
@@ -63,30 +124,28 @@ export async function getAiDashboardData(): Promise<AiDashboardData> {
 }
 
 async function seedDefaultProviders() {
+  const envCfg = getGatewayEnvConfig();
+  const cfCreds = resolveCloudflareCredentials();
+
   await db
     .insert(aiProviders)
     .values([
       {
         id: "cloudflare",
         name: "Cloudflare AI Gateway",
-        baseUrl: "https://er-ai-gateway.duckdns.org/v1",
-        apiKey:
-          process.env.CF_GATEWAY_API_KEY ||
-          "er_live_dev_user_7b24ca112399adfa4388eac1",
+        baseUrl: cfCreds.endpointUrl.replace(/\/chat\/completions$/, ""),
+        apiKey: null,
         description:
-          "Cloudflare AI Gateway produksi dengan model GLM-4.7 Flash, Qwen 30B, GPT-OSS 20B, dan Gemma 26B.",
+          "Cloudflare AI Gateway dengan model GLM-4.7 Flash, Qwen 30B, GPT-OSS 20B, dan Gemma 26B.",
         enabled: true,
       },
       {
         id: "er-ai-rest",
-        name: "AI Gateway Bersama (er-ai-rest)",
-        baseUrl: "https://er-ai-api.mooo.com",
-        apiKey:
-          process.env.AGY_API_KEY ||
-          process.env.LLM_API_KEY ||
-          "sk-agy-cloud-only-token-8060",
+        name: "AI Gateway Pribadi (er-ai-rest)",
+        baseUrl: envCfg.baseUrl,
+        apiKey: null,
         description:
-          "Gateway Antigravity CLI (Cloud) & llama.cpp (Local GGUF) dengan model Gemini 3.8 Flash, Claude Sonnet 4.6, GPT-OSS 120B, dan Qwen 3.5.",
+          "Gateway AI pribadi (er-ai-rest) dengan endpoint OpenAI-compatible, auto-fallback gratis (free-combo), serta model router/cloud.",
         enabled: true,
       },
     ])
@@ -97,8 +156,8 @@ async function seedDefaultProviders() {
     .values([
       {
         task: "chat",
-        providerId: "cloudflare",
-        modelId: "@cf/zai-org/glm-4.7-flash",
+        providerId: "er-ai-rest",
+        modelId: envCfg.defaultModel,
         enableThinking: false,
         reasoningEffort: "medium",
         temperature: "0.7",
@@ -107,7 +166,7 @@ async function seedDefaultProviders() {
       {
         task: "blog",
         providerId: "er-ai-rest",
-        modelId: "gemini-3.8-flash-medium",
+        modelId: envCfg.defaultModel,
         enableThinking: false,
         reasoningEffort: "medium",
         temperature: "0.95",
@@ -115,6 +174,193 @@ async function seedDefaultProviders() {
       },
     ])
     .onConflictDoNothing();
+}
+
+async function upsertAiModel(providerId: string, item: RemoteModelItem) {
+  await db
+    .insert(aiModels)
+    .values({
+      providerId,
+      modelId: item.modelId,
+      name: item.name,
+      family: item.family || null,
+      description: item.description || null,
+      isThinkingSupported: Boolean(item.isThinkingSupported),
+      reasoningEffort: item.reasoningEffort || "medium",
+      enabled: true,
+    })
+    .onConflictDoUpdate({
+      target: [aiModels.providerId, aiModels.modelId],
+      set: {
+        name: item.name,
+        family: item.family || null,
+        description: item.description || null,
+        isThinkingSupported: Boolean(item.isThinkingSupported),
+        updatedAt: new Date(),
+      },
+    });
+}
+
+async function fetchModelsForProvider(
+  provider: typeof aiProviders.$inferSelect,
+  forceRefresh = false,
+): Promise<RemoteModelItem[]> {
+  const remoteModels: RemoteModelItem[] = [];
+  const pushUnique = (item: RemoteModelItem) => {
+    if (!remoteModels.some((m) => m.modelId === item.modelId)) {
+      remoteModels.push(item);
+    }
+  };
+
+  if (provider.id === "cloudflare") {
+    const cf = resolveCloudflareCredentials({
+      providerBaseUrl: provider.baseUrl,
+      providerApiKey: provider.apiKey,
+    });
+
+    try {
+      const res = await fetchGatewayWithTimeout(
+        cf.modelsUrl,
+        {
+          method: "GET",
+          headers: buildGatewayHeaders(cf.apiKey),
+        },
+        8_000,
+      );
+      if (res.ok) {
+        const json = (await res.json()) as {
+          data?: Array<{ id: string; name?: string; description?: string }>;
+        };
+        for (const m of json.data || []) {
+          const parts = m.id.split("/");
+          const shortName = m.name || parts[parts.length - 1] || m.id;
+          const family = parts.length > 2 ? parts[1] : "cloudflare";
+          pushUnique({
+            modelId: m.id,
+            name: shortName,
+            family,
+            description:
+              m.description || `Model ${shortName} dari Cloudflare AI Gateway`,
+            isThinkingSupported:
+              m.id.includes("qwen") || m.id.includes("thinking"),
+            reasoningEffort: "medium",
+          });
+        }
+      }
+    } catch (e) {
+      console.warn("[Cloudflare models fetch error]:", (e as Error).message);
+    }
+
+    for (const fb of FALLBACK_CLOUDFLARE_MODELS) {
+      pushUnique(fb);
+    }
+    return remoteModels;
+  }
+
+  if (provider.id === "er-ai-rest") {
+    const er = resolveErAiRestCredentials({
+      providerBaseUrl: provider.baseUrl,
+      providerApiKey: provider.apiKey,
+    });
+
+    const liveResult = await getGatewayModels({
+      baseUrl: er.urls.apiBase,
+      apiKey: er.apiKey,
+      forceRefresh,
+    });
+
+    for (const m of liveResult.models) {
+      pushUnique({
+        modelId: m.id,
+        name: m.name,
+        family: m.family,
+        description: m.description,
+        isThinkingSupported: m.isThinkingSupported,
+        reasoningEffort: m.id.includes("high")
+          ? "high"
+          : m.id.includes("low")
+            ? "low"
+            : "medium",
+      });
+    }
+
+    // Jika LLAMA_API_KEY terpisah diset, cek model lokal llama.cpp juga
+    const llamaApiKey = sanitizeEnvSecret(process.env.LLAMA_API_KEY);
+    if (llamaApiKey && llamaApiKey !== er.apiKey && !er.urls.isRouterOnly) {
+      try {
+        const llamaRes = await fetchGatewayWithTimeout(
+          `${er.urls.origin}/llama/v1/models`,
+          {
+            method: "GET",
+            headers: buildGatewayHeaders(llamaApiKey),
+          },
+          5_000,
+        );
+        if (llamaRes.ok) {
+          const llamaData = (await llamaRes.json()) as {
+            data?: Array<{ id: string; name?: string; description?: string }>;
+          };
+          for (const m of llamaData.data || []) {
+            pushUnique({
+              modelId: m.id,
+              name: m.name || m.id,
+              family: "llama.cpp",
+              description: m.description || `Model GGUF Lokal: ${m.name || m.id}`,
+              isThinkingSupported: false,
+              reasoningEffort: "medium",
+            });
+          }
+        }
+      } catch {
+        // Optional local llama.cpp endpoint
+      }
+    }
+
+    // Selalu sertakan fallback free-combo & vps-home-hermes-combo
+    for (const fb of getFallbackGatewayModels()) {
+      pushUnique({
+        modelId: fb.id,
+        name: fb.name,
+        family: fb.family,
+        description: fb.description,
+        isThinkingSupported: fb.isThinkingSupported,
+        reasoningEffort: "medium",
+      });
+    }
+
+    return remoteModels;
+  }
+
+  // Generic OpenAI-compatible provider
+  const urls = resolveGatewayUrls(provider.baseUrl);
+  try {
+    const res = await fetchGatewayWithTimeout(
+      urls.modelsUrl,
+      {
+        method: "GET",
+        headers: buildGatewayHeaders(provider.apiKey || undefined),
+      },
+      8_000,
+    );
+    if (res.ok) {
+      const json = (await res.json()) as {
+        data?: Array<{ id: string; name?: string; description?: string }>;
+      };
+      for (const m of json.data || []) {
+        pushUnique({
+          modelId: m.id,
+          name: m.name || m.id,
+          description: m.description,
+          isThinkingSupported: false,
+          reasoningEffort: "medium",
+        });
+      }
+    }
+  } catch (e) {
+    console.warn("[Generic provider models fetch error]:", (e as Error).message);
+  }
+
+  return remoteModels;
 }
 
 /**
@@ -136,274 +382,13 @@ export async function syncProviderModelsAction(
       return { success: false, error: "Provider tidak ditemukan." };
     }
 
-    const cleanBase = provider.baseUrl.trim().replace(/\/+$/, "");
-    let syncedCount = 0;
-
-    if (provider.id === "cloudflare") {
-      const modelsUrl = cleanBase.endsWith("/v1")
-        ? `${cleanBase}/models`
-        : cleanBase.endsWith("/chat/completions")
-          ? cleanBase.replace(/\/chat\/completions$/, "/models")
-          : `${cleanBase}/v1/models`;
-
-      const apiKey =
-        provider.apiKey ||
-        process.env.CF_GATEWAY_API_KEY ||
-        process.env.CHAT_LLM_API_KEY ||
-        "er_live_dev_user_7b24ca112399adfa4388eac1";
-
-      const res = await fetch(modelsUrl, {
-        headers: { Authorization: `Bearer ${apiKey}` },
-        signal: AbortSignal.timeout(10_000),
-      }).catch((e) => {
-        console.warn("Sync cloudflare error:", (e as Error).message);
-        return null;
-      });
-
-      if (res && res.ok) {
-        const json = (await res.json()) as {
-          data?: Array<{
-            id: string;
-            name?: string;
-            description?: string;
-          }>;
-        };
-
-        for (const m of json.data || []) {
-          const parts = m.id.split("/");
-          const shortName = m.name || parts[parts.length - 1] || m.id;
-          const family = parts.length > 2 ? parts[1] : "cloudflare";
-          const isThinking =
-            m.id.includes("qwen") || m.id.includes("thinking");
-
-          await db
-            .insert(aiModels)
-            .values({
-              providerId: "cloudflare",
-              modelId: m.id,
-              name: shortName,
-              family,
-              description:
-                m.description || `Model ${shortName} dari Cloudflare AI Gateway`,
-              isThinkingSupported: isThinking,
-              reasoningEffort: "medium",
-              enabled: true,
-            })
-            .onConflictDoUpdate({
-              target: [aiModels.providerId, aiModels.modelId],
-              set: {
-                name: shortName,
-                family,
-                description:
-                  m.description || `Model ${shortName} dari Cloudflare AI Gateway`,
-                isThinkingSupported: isThinking,
-                updatedAt: new Date(),
-              },
-            });
-          syncedCount += 1;
-        }
-      }
-
-      const fallbackCf = [
-        {
-          id: "@cf/zai-org/glm-4.7-flash",
-          name: "GLM-4.7 Flash",
-          family: "zai-org",
-          description: "Model multibahasa dan coding berkecepatan tinggi.",
-          isThinking: false,
-        },
-        {
-          id: "@cf/qwen/qwen3-30b-a3b-fp8",
-          name: "Qwen3 30B (A3B FP8)",
-          family: "qwen",
-          description: "MoE 30B, hanya 3B aktif/token. Mendukung reasoning dan function calling.",
-          isThinking: true,
-        },
-        {
-          id: "@cf/openai/gpt-oss-20b",
-          name: "GPT-OSS 20B",
-          family: "openai",
-          description: "Model open-weights OpenAI untuk penalaran umum dan agen.",
-          isThinking: false,
-        },
-        {
-          id: "@cf/google/gemma-4-26b-a4b-it",
-          name: "Gemma 4 26B IT",
-          family: "google",
-          description: "Model instruksi multimodal efisien dari Google.",
-          isThinking: false,
-        },
-      ];
-
-      for (const m of fallbackCf) {
-        await db
-          .insert(aiModels)
-          .values({
-            providerId: "cloudflare",
-            modelId: m.id,
-            name: m.name,
-            family: m.family,
-            description: m.description,
-            isThinkingSupported: m.isThinking,
-            reasoningEffort: "medium",
-            enabled: true,
-          })
-          .onConflictDoUpdate({
-            target: [aiModels.providerId, aiModels.modelId],
-            set: {
-              name: m.name,
-              family: m.family,
-              description: m.description,
-              isThinkingSupported: m.isThinking,
-              updatedAt: new Date(),
-            },
-          });
-        syncedCount += 1;
-      }
-    } else if (provider.id === "er-ai-rest") {
-      const agyApiKey =
-        provider.apiKey ||
-        process.env.AGY_API_KEY ||
-        process.env.LLM_API_KEY ||
-        "sk-agy-cloud-only-token-8060";
-
-      const agyRes = await fetch(`${cleanBase}/agy/v1/models`, {
-        headers: { Authorization: `Bearer ${agyApiKey}` },
-        signal: AbortSignal.timeout(10_000),
-      }).catch((e) => {
-        console.warn("Sync agy error:", (e as Error).message);
-        return null;
-      });
-
-      if (agyRes && agyRes.ok) {
-        const agyData = (await agyRes.json()) as {
-          data?: Array<{
-            id: string;
-            name?: string;
-            description?: string;
-          }>;
-        };
-
-        for (const m of agyData.data || []) {
-          const isThinking =
-            m.id.includes("thinking") ||
-            m.id.includes("high") ||
-            m.id.includes("medium");
-          const family = m.id.startsWith("gemini")
-            ? "gemini"
-            : m.id.startsWith("claude")
-              ? "claude"
-              : "gpt-oss";
-
-          await db
-            .insert(aiModels)
-            .values({
-              providerId: "er-ai-rest",
-              modelId: m.id,
-              name: m.name || m.id,
-              family,
-              description: m.description || null,
-              isThinkingSupported: isThinking,
-              reasoningEffort: "medium",
-              enabled: true,
-            })
-            .onConflictDoUpdate({
-              target: [aiModels.providerId, aiModels.modelId],
-              set: {
-                name: m.name || m.id,
-                family,
-                description: m.description || null,
-                isThinkingSupported: isThinking,
-                updatedAt: new Date(),
-              },
-            });
-          syncedCount += 1;
-        }
-      }
-
-      const llamaApiKey =
-        process.env.LLAMA_API_KEY ||
-        process.env.LLM_API_KEY ||
-        "sk-llama-local-token-8060";
-
-      const llamaRes = await fetch(`${cleanBase}/llama/v1/models`, {
-        headers: { Authorization: `Bearer ${llamaApiKey}` },
-        signal: AbortSignal.timeout(5_000),
-      }).catch(() => null);
-
-      if (llamaRes && llamaRes.ok) {
-        const llamaData = (await llamaRes.json()) as {
-          data?: Array<{
-            id: string;
-            name?: string;
-            description?: string;
-          }>;
-        };
-
-        for (const m of llamaData.data || []) {
-          await db
-            .insert(aiModels)
-            .values({
-              providerId: "er-ai-rest",
-              modelId: m.id,
-              name: m.name || m.id,
-              family: "llama.cpp",
-              description: m.description || null,
-              isThinkingSupported: false,
-              reasoningEffort: "medium",
-              enabled: true,
-            })
-            .onConflictDoUpdate({
-              target: [aiModels.providerId, aiModels.modelId],
-              set: {
-                name: m.name || m.id,
-                family: "llama.cpp",
-                description: m.description || null,
-                updatedAt: new Date(),
-              },
-            });
-          syncedCount += 1;
-        }
-      }
-    } else {
-      const response = await fetch(`${cleanBase}/v1/models`, {
-        headers: provider.apiKey
-          ? { Authorization: `Bearer ${provider.apiKey}` }
-          : {},
-        signal: AbortSignal.timeout(10_000),
-      });
-
-      if (response.ok) {
-        const data = (await response.json()) as {
-          data?: Array<{ id: string; name?: string; description?: string }>;
-        };
-        for (const m of data.data || []) {
-          await db
-            .insert(aiModels)
-            .values({
-              providerId: provider.id,
-              modelId: m.id,
-              name: m.name || m.id,
-              description: m.description || null,
-              isThinkingSupported: false,
-              reasoningEffort: "medium",
-              enabled: true,
-            })
-            .onConflictDoUpdate({
-              target: [aiModels.providerId, aiModels.modelId],
-              set: {
-                name: m.name || m.id,
-                description: m.description || null,
-                updatedAt: new Date(),
-              },
-            });
-          syncedCount += 1;
-        }
-      }
+    const items = await fetchModelsForProvider(provider, true);
+    for (const item of items) {
+      await upsertAiModel(provider.id, item);
     }
 
     revalidatePath("/admin/models");
-    return { success: true, count: syncedCount };
+    return { success: true, count: items.length };
   } catch (err) {
     return {
       success: false,
@@ -432,267 +417,7 @@ export async function getProviderRemoteModelsAction(
       return { success: false, error: "Provider tidak ditemukan." };
     }
 
-    const cleanBase = provider.baseUrl.trim().replace(/\/+$/, "");
-    const remoteModels: RemoteModelItem[] = [];
-
-    if (provider.id === "cloudflare") {
-      const modelsUrl = cleanBase.endsWith("/v1")
-        ? `${cleanBase}/models`
-        : cleanBase.endsWith("/chat/completions")
-          ? cleanBase.replace(/\/chat\/completions$/, "/models")
-          : `${cleanBase}/v1/models`;
-
-      const apiKey =
-        provider.apiKey ||
-        process.env.CF_GATEWAY_API_KEY ||
-        process.env.CHAT_LLM_API_KEY ||
-        "er_live_dev_user_7b24ca112399adfa4388eac1";
-
-      const res = await fetch(modelsUrl, {
-        headers: { Authorization: `Bearer ${apiKey}` },
-        signal: AbortSignal.timeout(8_000),
-      }).catch((e) => {
-        console.warn("[Cloudflare models check error]:", (e as Error).message);
-        return null;
-      });
-
-      if (res && res.ok) {
-        const json = (await res.json()) as {
-          data?: Array<{ id: string; name?: string; description?: string }>;
-        };
-        for (const m of json.data || []) {
-          const parts = m.id.split("/");
-          const shortName = m.name || parts[parts.length - 1] || m.id;
-          const family = parts.length > 2 ? parts[1] : "cloudflare";
-          const isThinking =
-            m.id.includes("qwen") || m.id.includes("thinking");
-
-          remoteModels.push({
-            modelId: m.id,
-            name: shortName,
-            family,
-            description:
-              m.description || `Model ${shortName} dari Cloudflare AI Gateway`,
-            isThinkingSupported: isThinking,
-            reasoningEffort: "medium",
-          });
-        }
-      }
-
-      const fallbackCf: RemoteModelItem[] = [
-        {
-          modelId: "@cf/zai-org/glm-4.7-flash",
-          name: "GLM-4.7 Flash",
-          family: "zai-org",
-          description: "Model multibahasa dan coding berkecepatan tinggi.",
-          isThinkingSupported: false,
-          reasoningEffort: "medium",
-        },
-        {
-          modelId: "@cf/qwen/qwen3-30b-a3b-fp8",
-          name: "Qwen3 30B (A3B FP8)",
-          family: "qwen",
-          description:
-            "MoE 30B, hanya 3B aktif/token. Mendukung reasoning dan function calling.",
-          isThinkingSupported: true,
-          reasoningEffort: "medium",
-        },
-        {
-          modelId: "@cf/openai/gpt-oss-20b",
-          name: "GPT-OSS 20B",
-          family: "openai",
-          description:
-            "Model open-weights OpenAI untuk penalaran umum dan agen.",
-          isThinkingSupported: false,
-          reasoningEffort: "medium",
-        },
-        {
-          modelId: "@cf/google/gemma-4-26b-a4b-it",
-          name: "Gemma 4 26B IT",
-          family: "google",
-          description: "Model instruksi multimodal efisien dari Google.",
-          isThinkingSupported: false,
-          reasoningEffort: "medium",
-        },
-      ];
-
-      for (const fb of fallbackCf) {
-        if (!remoteModels.some((m) => m.modelId === fb.modelId)) {
-          remoteModels.push(fb);
-        }
-      }
-    } else if (provider.id === "er-ai-rest") {
-      const agyApiKey =
-        provider.apiKey ||
-        process.env.AGY_API_KEY ||
-        process.env.LLM_API_KEY ||
-        "sk-agy-cloud-only-token-8060";
-
-      const agyRes = await fetch(`${cleanBase}/agy/v1/models`, {
-        headers: { Authorization: `Bearer ${agyApiKey}` },
-        signal: AbortSignal.timeout(8_000),
-      }).catch((e) => {
-        console.warn("[er-ai-rest agy check error]:", (e as Error).message);
-        return null;
-      });
-
-      if (agyRes && agyRes.ok) {
-        const agyData = (await agyRes.json()) as {
-          data?: Array<{
-            id: string;
-            name?: string;
-            description?: string;
-          }>;
-        };
-
-        for (const m of agyData.data || []) {
-          const isThinking =
-            m.id.includes("thinking") ||
-            m.id.includes("high") ||
-            m.id.includes("medium");
-          const family = m.id.startsWith("gemini")
-            ? "gemini"
-            : m.id.startsWith("claude")
-              ? "claude"
-              : "gpt-oss";
-
-          remoteModels.push({
-            modelId: m.id,
-            name: m.name || m.id,
-            family,
-            description:
-              m.description || `Model Antigravity Cloud: ${m.name || m.id}`,
-            isThinkingSupported: isThinking,
-            reasoningEffort: "medium",
-          });
-        }
-      }
-
-      const llamaApiKey =
-        process.env.LLAMA_API_KEY ||
-        process.env.LLM_API_KEY ||
-        "sk-llama-local-token-8060";
-
-      const llamaRes = await fetch(`${cleanBase}/llama/v1/models`, {
-        headers: { Authorization: `Bearer ${llamaApiKey}` },
-        signal: AbortSignal.timeout(5_000),
-      }).catch(() => null);
-
-      if (llamaRes && llamaRes.ok) {
-        const llamaData = (await llamaRes.json()) as {
-          data?: Array<{
-            id: string;
-            name?: string;
-            description?: string;
-          }>;
-        };
-
-        for (const m of llamaData.data || []) {
-          if (!remoteModels.some((rm) => rm.modelId === m.id)) {
-            remoteModels.push({
-              modelId: m.id,
-              name: m.name || m.id,
-              family: "llama.cpp",
-              description:
-                m.description || `Model GGUF Lokal: ${m.name || m.id}`,
-              isThinkingSupported: false,
-              reasoningEffort: "medium",
-            });
-          }
-        }
-      }
-
-      const fallbackEr: RemoteModelItem[] = [
-        {
-          modelId: "gemini-3.8-flash-high",
-          name: "Gemini 3.8 Flash (High)",
-          family: "gemini",
-          description:
-            "Google Gemini 3.8 Flash penalaran mendalam via Antigravity Cloud",
-          isThinkingSupported: true,
-          reasoningEffort: "high",
-        },
-        {
-          modelId: "gemini-3.8-flash-medium",
-          name: "Gemini 3.8 Flash (Medium)",
-          family: "gemini",
-          description:
-            "Google Gemini 3.8 Flash penalaran seimbang untuk artikel harian",
-          isThinkingSupported: true,
-          reasoningEffort: "medium",
-        },
-        {
-          modelId: "gemini-3.8-flash-low",
-          name: "Gemini 3.8 Flash (Low)",
-          family: "gemini",
-          description: "Google Gemini 3.8 Flash cepat dan responsif",
-          isThinkingSupported: false,
-          reasoningEffort: "low",
-        },
-        {
-          modelId: "claude-sonnet-4-6",
-          name: "Claude Sonnet 4.6 (Thinking)",
-          family: "claude",
-          description:
-            "Anthropic Claude Sonnet 4.6 dengan penalaran arsitektural",
-          isThinkingSupported: true,
-          reasoningEffort: "medium",
-        },
-        {
-          modelId: "claude-opus-4-6-thinking",
-          name: "Claude Opus 4.6 (Thinking)",
-          family: "claude",
-          description: "Anthropic Claude Opus 4.6 penalaran maksimal",
-          isThinkingSupported: true,
-          reasoningEffort: "high",
-        },
-        {
-          modelId: "gpt-oss-120b-medium",
-          name: "GPT-OSS 120B (Medium)",
-          family: "gpt-oss",
-          description: "Open-weight 120B instruction model",
-          isThinkingSupported: false,
-          reasoningEffort: "medium",
-        },
-        {
-          modelId: "qwen3.5-0.8b",
-          name: "Qwen 3.5 0.8B",
-          family: "llama.cpp",
-          description: "Model ringan lokal untuk percakapan dasar",
-          isThinkingSupported: false,
-          reasoningEffort: "low",
-        },
-      ];
-
-      for (const fb of fallbackEr) {
-        if (!remoteModels.some((m) => m.modelId === fb.modelId)) {
-          remoteModels.push(fb);
-        }
-      }
-    } else {
-      const res = await fetch(`${cleanBase}/models`, {
-        headers: provider.apiKey
-          ? { Authorization: `Bearer ${provider.apiKey}` }
-          : {},
-        signal: AbortSignal.timeout(8_000),
-      }).catch(() => null);
-
-      if (res && res.ok) {
-        const json = (await res.json()) as {
-          data?: Array<{ id: string; name?: string; description?: string }>;
-        };
-        for (const m of json.data || []) {
-          remoteModels.push({
-            modelId: m.id,
-            name: m.name || m.id,
-            description: m.description,
-            isThinkingSupported: false,
-            reasoningEffort: "medium",
-          });
-        }
-      }
-    }
-
+    const remoteModels = await fetchModelsForProvider(provider, false);
     return { success: true, data: remoteModels };
   } catch (err) {
     return {
@@ -700,6 +425,84 @@ export async function getProviderRemoteModelsAction(
       error:
         (err as Error).message ||
         "Gagal mengambil daftar model dari provider.",
+    };
+  }
+}
+
+/** Memeriksa status kesehatan gateway `er-ai-rest` (/health & /router/status). */
+export async function getGatewayDiagnosticsAction(): Promise<{
+  success: boolean;
+  data?: GatewayDiagnostics;
+  error?: string;
+}> {
+  try {
+    await assertAdmin();
+    const envCfg = getGatewayEnvConfig();
+    const erCreds = resolveErAiRestCredentials({});
+
+    const [health, routerStatus, modelsRes] = await Promise.all([
+      checkGatewayHealth(erCreds.urls.apiBase),
+      getRouterStatus(erCreds.urls.apiBase, erCreds.apiKey),
+      getGatewayModels({ baseUrl: erCreds.urls.apiBase, apiKey: erCreds.apiKey }),
+    ]);
+
+    return {
+      success: true,
+      data: {
+        baseUrl: erCreds.urls.apiBase,
+        defaultModel: envCfg.defaultModel,
+        hasApiKey: Boolean(erCreds.apiKey),
+        health,
+        routerStatus,
+        liveModelsSource: modelsRes.source,
+        liveModelsCount: modelsRes.models.length,
+        liveModelsError: modelsRes.error,
+      },
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: (err as Error).message || "Gagal memeriksa status gateway.",
+    };
+  }
+}
+
+/** Memicu `POST /router/sync` pada gateway `er-ai-rest` lalu menyinkronkan katalog DB. */
+export async function syncGatewayRouterAction(): Promise<{
+  success: boolean;
+  count?: number;
+  error?: string;
+}> {
+  try {
+    await assertAdmin();
+    const erCreds = resolveErAiRestCredentials({});
+    const syncRes = await syncGatewayRouter(erCreds.urls.apiBase, erCreds.apiKey);
+
+    if (!syncRes.ok) {
+      return {
+        success: false,
+        error: syncRes.error || "Gagal menyinkronkan router gateway.",
+      };
+    }
+
+    const [erProvider] = await db
+      .select()
+      .from(aiProviders)
+      .where(eq(aiProviders.id, "er-ai-rest"))
+      .limit(1);
+
+    let count = 0;
+    if (erProvider) {
+      const dbSync = await syncProviderModelsAction("er-ai-rest");
+      count = dbSync.count ?? 0;
+    }
+
+    revalidatePath("/admin/models");
+    return { success: true, count };
+  } catch (err) {
+    return {
+      success: false,
+      error: (err as Error).message || "Gagal menyinkronkan router gateway.",
     };
   }
 }

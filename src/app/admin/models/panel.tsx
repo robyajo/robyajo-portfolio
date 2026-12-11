@@ -1,20 +1,23 @@
 "use client";
 
-import { useState,  useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type {
   AiDashboardData,
-  syncProviderModelsAction,
+  GatewayDiagnostics,
 } from "./actions";
 import {
   createModelAction,
   deleteModelAction,
+  getGatewayDiagnosticsAction,
   saveTaskAssignmentAction,
+  syncGatewayRouterAction,
   syncProviderModelsAction as syncAction,
   updateModelAction,
   updateProviderAction,
 } from "./actions";
+import type { GatewayModelItem } from "@/lib/ai-gateway";
 import type {
   AiModelInput,
   AiModelRow,
@@ -73,6 +76,92 @@ export function AdminModelsPanel({
 
   // Syncing state per provider
   const [syncingProvider, setSyncingProvider] = useState<string | null>(null);
+  const [syncingRouter, setSyncingRouter] = useState(false);
+
+  // Live gateway diagnostics & dynamic models (/api/ai/models)
+  const [diagnostics, setDiagnostics] = useState<GatewayDiagnostics | null>(null);
+  const [liveGatewayModels, setLiveGatewayModels] = useState<GatewayModelItem[]>([
+    {
+      id: "free-combo",
+      name: "Free Combo (Auto-Fallback)",
+      family: "combo",
+      description:
+        "Combo router gratis otomatis dengan auto-fallback antar provider aktif.",
+      isThinkingSupported: false,
+    },
+  ]);
+
+  const fetchGatewayLiveState = async () => {
+    const [diagRes, modelsRes] = await Promise.all([
+      getGatewayDiagnosticsAction().catch(() => null),
+      fetch("/api/ai/models")
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]);
+    return { diagRes, modelsRes };
+  };
+
+  const loadGatewayLiveState = async () => {
+    try {
+      const { diagRes, modelsRes } = await fetchGatewayLiveState();
+      if (diagRes?.success && diagRes.data) {
+        setDiagnostics(diagRes.data);
+      }
+      if (modelsRes?.success && Array.isArray(modelsRes.models)) {
+        setLiveGatewayModels(modelsRes.models);
+      }
+    } catch {
+      // Abaikan jika offline
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    void fetchGatewayLiveState()
+      .then(({ diagRes, modelsRes }) => {
+        if (!active) return;
+        if (diagRes?.success && diagRes.data) {
+          setDiagnostics(diagRes.data);
+        }
+        if (modelsRes?.success && Array.isArray(modelsRes.models)) {
+          setLiveGatewayModels(modelsRes.models);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Gabungkan model DB dengan model live/fallback gateway (untuk dropdown penugasan & test chat)
+  const selectableModels = useMemo<AiModelRow[]>(() => {
+    const merged = [...data.models];
+    const now = new Date();
+    liveGatewayModels.forEach((gm, idx) => {
+      const exists = merged.some(
+        (m) => m.providerId === "er-ai-rest" && m.modelId === gm.id,
+      );
+      if (!exists) {
+        merged.push({
+          id: -(idx + 1),
+          providerId: "er-ai-rest",
+          modelId: gm.id,
+          name: gm.name || gm.id,
+          family: gm.family || "combo",
+          description: gm.description || null,
+          isThinkingSupported: gm.isThinkingSupported,
+          reasoningEffort: "medium",
+          pricing: null,
+          features: null,
+          enabled: true,
+          sortOrder: idx,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    });
+    return merged;
+  }, [data.models, liveGatewayModels]);
 
   // Modal dialog states
   const [isAddModelOpen, setIsAddModelOpen] = useState(false);
@@ -113,6 +202,7 @@ export function AdminModelsPanel({
           `Berhasil menyinkronkan ${res.count || 0} model dari provider!`,
         );
         refreshData();
+        void loadGatewayLiveState();
       } else {
         toast.error(res.error || "Gagal menyinkronkan model.");
       }
@@ -120,6 +210,27 @@ export function AdminModelsPanel({
       toast.error((err as Error).message || "Terjadi kesalahan.");
     } finally {
       setSyncingProvider(null);
+    }
+  };
+
+  // Sync Router Gateway (/router/sync)
+  const handleSyncRouter = async () => {
+    setSyncingRouter(true);
+    try {
+      const res = await syncGatewayRouterAction();
+      if (res.success) {
+        toast.success(
+          `Router gateway disinkronkan (${res.count || 0} model diperbarui).`,
+        );
+        refreshData();
+        await loadGatewayLiveState();
+      } else {
+        toast.error(res.error || "Gagal menyinkronkan router gateway.");
+      }
+    } catch (err) {
+      toast.error((err as Error).message || "Terjadi kesalahan.");
+    } finally {
+      setSyncingRouter(false);
     }
   };
 
@@ -255,6 +366,18 @@ export function AdminModelsPanel({
           <Button
             variant="outline"
             size="sm"
+            onClick={handleSyncRouter}
+            disabled={syncingRouter}
+          >
+            <ArrowClockwiseIcon
+              className={`size-4 mr-1.5 ${syncingRouter ? "animate-spin" : ""}`}
+            />
+            Sync Router
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => {
               for (const p of data.providers) {
                 if (p.enabled) handleSyncProvider(p.id);
@@ -271,8 +394,7 @@ export function AdminModelsPanel({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setTestingChat({}) }
-            className="gap-1.5 text-blue-600 dark:text-blue-400 border-blue-500/30 hover:bg-blue-500/10"
+            onClick={() => setTestingChat({})}
           >
             <RobotIcon className="size-4" />
             Test Chat
@@ -281,6 +403,62 @@ export function AdminModelsPanel({
           <Button size="sm" onClick={() => setIsAddModelOpen(true)}>
             <PlusIcon className="size-4 mr-1.5" />
             Tambah Model
+          </Button>
+        </div>
+      </div>
+
+      {/* Status Gateway Live (er-ai-rest) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border bg-card/60 px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className={`inline-block size-2 rounded-full ${
+              diagnostics?.health.ok
+                ? "bg-(--available)"
+                : diagnostics
+                  ? "bg-destructive"
+                  : "bg-muted-foreground"
+            }`}
+          />
+          <span className="font-semibold text-foreground">
+            Gateway er-ai-rest
+          </span>
+          <Badge variant="secondary">
+            Default: {diagnostics?.defaultModel || "free-combo"}
+          </Badge>
+          {diagnostics && (
+            <Badge variant="outline">
+              {diagnostics.liveModelsCount} model ({diagnostics.liveModelsSource})
+            </Badge>
+          )}
+          {diagnostics?.health.ok ? (
+            <span className="text-muted-foreground">
+              /health OK
+              {diagnostics.routerStatus.ok
+                ? " · /router/status OK"
+                : diagnostics.routerStatus.error
+                  ? ` · Router: ${diagnostics.routerStatus.status}`
+                  : ""}
+            </span>
+          ) : diagnostics?.health.error ? (
+            <span className="text-destructive">{diagnostics.health.error}</span>
+          ) : (
+            <span className="text-muted-foreground">
+              Memeriksa koneksi gateway…
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 font-mono text-muted-foreground">
+          <span className="truncate max-w-[260px]">
+            {diagnostics?.baseUrl || "https://er-ai-api.mooo.com/v1"}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => void loadGatewayLiveState()}
+          >
+            <ArrowClockwiseIcon className="size-3.5" />
+            Cek Status
           </Button>
         </div>
       </div>
@@ -304,7 +482,7 @@ export function AdminModelsPanel({
             taskDescription="Melayani pengunjung portfolio di /api/chat untuk menjawab seputar proyek, keahlian, dan resume."
             initial={data.settings["chat"]}
             providers={data.providers}
-            models={data.models}
+            models={selectableModels}
             onSubmit={handleSaveTaskAssignment}
             submitting={submitting}
           />
@@ -316,7 +494,7 @@ export function AdminModelsPanel({
             taskDescription="Menulis artikel dwibahasa (ID + EN) harian di scripts/blog-autopilot.ts dan panel admin blog."
             initial={data.settings["blog"]}
             providers={data.providers}
-            models={data.models}
+            models={selectableModels}
             onSubmit={handleSaveTaskAssignment}
             submitting={submitting}
           />
@@ -328,7 +506,7 @@ export function AdminModelsPanel({
         <MarkasAgentForm
           settings={data.settings}
           providers={data.providers}
-          models={data.models}
+          models={selectableModels}
           onSubmit={handleSaveTaskAssignment}
           submitting={submitting}
         />
@@ -703,7 +881,7 @@ export function AdminModelsPanel({
             <TestChatForm
               initial={testingChat}
               providers={data.providers}
-              models={data.models}
+              models={selectableModels}
               onCancel={() => setTestingChat(null)}
             />
           )}

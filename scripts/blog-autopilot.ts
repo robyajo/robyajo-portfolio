@@ -23,6 +23,18 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { getActiveAiConfig, getFallbackAiConfig } from "../src/lib/ai-config";
+import {
+    AiGatewayError,
+    buildGatewayHeaders,
+    fetchGatewayWithTimeout,
+    getGatewayEnvConfig,
+    getGatewayModels,
+    iterateOpenAISseStream,
+    mapGatewayHttpError,
+    resolveCloudflareCredentials,
+    resolveErAiRestCredentials,
+    resolveGatewayUrls,
+} from "../src/lib/ai-gateway";
 
 const ROOT = process.cwd();
 const BLOG_DIR = join(ROOT, "content/blog");
@@ -38,6 +50,8 @@ const MIN_LINKS = 3;
 const MAX_TITLE = 70;
 
 const DEFAULT_ER_MODELS = [
+    "free-combo",
+    "vps-home-hermes-combo",
     "gemini-3.8-flash-medium",
     "gemini-3.8-flash-high",
     "gemini-3.8-flash",
@@ -435,23 +449,35 @@ async function resolveModelsForTarget(
 
     if (apiKey) {
         try {
-            const response = await fetchWithTimeout(
-                `${baseUrl}/models`,
-                {
-                    headers: {
-                        authorization: `Bearer ${apiKey}`,
-                    },
-                },
-                5_000,
-            );
-            if (response.ok) {
-                const data = (await response.json()) as { data?: { id: string }[] };
-                if (Array.isArray(data?.data) && data.data.length > 0) {
-                    const ids = data.data.map((m) => m.id);
+            if (providerId === "cloudflare") {
+                const { modelsUrl } = resolveGatewayUrls(baseUrl);
+                const response = await fetchGatewayWithTimeout(
+                    modelsUrl,
+                    { headers: buildGatewayHeaders(apiKey) },
+                    5_000,
+                );
+                if (response.ok) {
+                    const data = (await response.json()) as { data?: { id: string }[] };
+                    const ids = (data.data ?? []).map((m) => m.id);
                     for (const id of ids) {
                         if (!resolved.includes(id)) resolved.push(id);
                     }
-                    log(`model server terdeteksi pada ${providerId}: ${ids.slice(0, 5).join(", ")}`);
+                    if (ids.length > 0) {
+                        log(`model server terdeteksi pada ${providerId}: ${ids.slice(0, 5).join(", ")}`);
+                    }
+                }
+            } else {
+                const live = await getGatewayModels({
+                    baseUrl,
+                    apiKey,
+                    timeoutMs: 5_000,
+                });
+                const ids = live.models.map((m) => m.id);
+                for (const id of ids) {
+                    if (!resolved.includes(id)) resolved.push(id);
+                }
+                if (live.source !== "fallback" && ids.length > 0) {
+                    log(`model server terdeteksi pada ${providerId} (${live.source}): ${ids.slice(0, 5).join(", ")}`);
                 }
             }
         } catch (err) {
@@ -491,19 +517,14 @@ async function getProviderTargets(): Promise<ProviderTarget[]> {
                     endpointUrl: string;
                 };
                 if (json.success && json.isDbDriven) {
-                    let apiKey = "";
-                    if (json.providerId === "cloudflare") {
-                        apiKey =
-                            process.env.CF_GATEWAY_API_KEY ||
-                            process.env.CHAT_LLM_API_KEY ||
-                            "er_live_dev_user_7b24ca112399adfa4388eac1";
-                    } else {
-                        apiKey =
-                            process.env.AGY_API_KEY ||
-                            process.env.LLM_API_KEY ||
-                            process.env.GEMINI_API_KEY ||
-                            "sk-agy-cloud-only-token-8060";
-                    }
+                    const apiKey =
+                        json.providerId === "cloudflare"
+                            ? resolveCloudflareCredentials({ providerBaseUrl: json.endpointUrl }).apiKey
+                            : resolveErAiRestCredentials({
+                                  providerBaseUrl: json.endpointUrl,
+                                  modelId: json.modelId,
+                              }).apiKey;
+
                     primary = {
                         task: "blog",
                         providerId: json.providerId,
@@ -524,7 +545,7 @@ async function getProviderTargets(): Promise<ProviderTarget[]> {
             log(`pemeriksaan config aktif API dilewati: ${(e as Error).message}`);
         }
     }
-    const primaryCleanBase = primary.endpointUrl.replace(/\/chat\/completions$/, "");
+    const primaryCleanBase = resolveGatewayUrls(primary.endpointUrl).apiBase;
     const primaryModels = await resolveModelsForTarget(
         primaryCleanBase,
         primary.apiKey,
@@ -543,7 +564,7 @@ async function getProviderTargets(): Promise<ProviderTarget[]> {
     // 2. Target cadangan (failover otomatis antar provider bila terjadi HTTP 502/down)
     const fallback = await getFallbackAiConfig(primary);
     if (fallback && fallback.providerId !== primary.providerId) {
-        const fallbackCleanBase = fallback.endpointUrl.replace(/\/chat\/completions$/, "");
+        const fallbackCleanBase = resolveGatewayUrls(fallback.endpointUrl).apiBase;
         const fallbackModels = await resolveModelsForTarget(
             fallbackCleanBase,
             fallback.apiKey,
@@ -572,18 +593,19 @@ async function callSingleProvider(
         throw new Error(`Kunci API untuk provider ${providerName} tidak diset`);
     }
 
+    const { chatCompletionsUrl } = resolveGatewayUrls(baseUrl);
+    const defaultModel = getGatewayEnvConfig().defaultModel;
+    const orderedModels = models.length > 0 ? models : [defaultModel];
+
     let lastError = "";
     for (let round = 0; round < 2; round += 1) {
-        for (const model of models) {
+        for (const model of orderedModels) {
             try {
-                const response = await fetchWithTimeout(
-                    `${baseUrl}/chat/completions`,
+                const response = await fetchGatewayWithTimeout(
+                    chatCompletionsUrl,
                     {
                         method: "POST",
-                        headers: {
-                            "content-type": "application/json",
-                            authorization: `Bearer ${apiKey}`,
-                        },
+                        headers: buildGatewayHeaders(apiKey),
                         body: JSON.stringify({
                             model,
                             messages,
@@ -595,65 +617,23 @@ async function callSingleProvider(
                     180_000,
                 );
                 if (!response.ok) {
-                    const raw = await response.text();
-                    lastError = `${model}: HTTP ${response.status} ${raw.slice(0, 160)}`;
+                    const raw = await response.text().catch(() => "");
+                    const mapped = mapGatewayHttpError(response.status, raw, chatCompletionsUrl);
+                    lastError = `${model}: ${mapped.message}${mapped.detail ? ` (${mapped.detail.slice(0, 120)})` : ""}`;
                     log(`[${providerName}] ${lastError}`);
+                    if (mapped.status === 401 || mapped.status === 403) {
+                        throw mapped;
+                    }
                     await sleep(2_000);
                     continue;
                 }
 
                 let content = "";
-                const contentType = response.headers.get("content-type") || "";
-                if (contentType.includes("event-stream") && response.body) {
-                    const reader = response.body.getReader();
-                    const decoder = new TextDecoder();
-                    let buffer = "";
-
-                    let isDone = false;
-                    while (!isDone) {
-                        const { done, value } = await reader.read();
-                        if (done) break;
-
-                        buffer += decoder.decode(value, { stream: true });
-                        const lines = buffer.split("\n");
-                        buffer = lines.pop() || "";
-
-                        for (const line of lines) {
-                            const trimmed = line.trim();
-                            if (!trimmed) continue;
-                            if (trimmed === "data: [DONE]") {
-                                isDone = true;
-                                break;
-                            }
-
-                            if (trimmed.startsWith("data: ")) {
-                                try {
-                                    const data = JSON.parse(trimmed.slice(6));
-                                    if (data.error) {
-                                        const errMsg = data.error.message || JSON.stringify(data.error);
-                                        log(`[${providerName} stream error ${model}] ${errMsg}`);
-                                        lastError = `${model}: ${errMsg}`;
-                                    }
-                                    const textDelta =
-                                        data.choices?.[0]?.delta?.content ||
-                                        data.choices?.[0]?.delta?.reasoning_content;
-
-                                    if (textDelta) {
-                                        content += textDelta;
-                                    }
-                                } catch {
-                                    // lewati chunk tidak valid
-                                }
-                            }
-                        }
+                for await (const delta of iterateOpenAISseStream(response)) {
+                    const textDelta = delta.content || delta.reasoningContent;
+                    if (textDelta) {
+                        content += textDelta;
                     }
-                } else {
-                    const raw = await response.text();
-                    const parsed = JSON.parse(raw) as
-                        | { choices?: { message?: { content?: string } }[] }
-                        | { choices?: { message?: { content?: string } }[] }[];
-                    const payload = Array.isArray(parsed) ? parsed[0] : parsed;
-                    content = payload?.choices?.[0]?.message?.content || "";
                 }
 
                 if (!content) {
@@ -664,6 +644,12 @@ async function callSingleProvider(
                 log(`model terpakai: ${model} (${providerName})`);
                 return content;
             } catch (error) {
+                if (
+                    error instanceof AiGatewayError &&
+                    (error.status === 401 || error.status === 403)
+                ) {
+                    throw error;
+                }
                 lastError = `${model}: ${(error as Error).message}`;
                 log(`[${providerName}] ${lastError}`);
                 await sleep(2_000);
