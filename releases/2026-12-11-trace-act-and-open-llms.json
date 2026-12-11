@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-11",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Dario Amodei dan Upaya Melumpuhkan Open Source LLM",
+    "en": "New article: Dario Amodei and the Campaign to Destroy Open LLMs"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Dario Amodei dan Upaya Melumpuhkan Open Source LLM\". Tulisannya membahas ceo anthropic ingin membuat open model llm kalah saing melalui uji coba regulasi yang tidak masuk akal untuk teknologi sehari-hari.",
+    "en": "A new article was added to the blog: \"Dario Amodei and the Campaign to Destroy Open LLMs\". It covers ceo anthropic wants to make open llm models obsolete through illogical regulations that impact daily tech."
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Dario Amodei dan Upaya Melumpuhkan Open Source LLM\". Selengkapnya di https://ajoroby.is-a.dev/blogs/trace-act-and-open-llms",
+      "en": "New article: \"Dario Amodei and the Campaign to Destroy Open LLMs\". Read it at https://ajoroby.is-a.dev/blogs/trace-act-and-open-llms"
+    }
+  ]
+}

@@ -38,7 +38,8 @@
     "munger-inversion-and-tech-regulation",
     "gomodel-open-source-ai-gateway-in-go",
     "post-quantum-wireguard-and-ai-crypto-race",
-    "ten-years-of-asking-the-internet-for-dev-help"
+    "ten-years-of-asking-the-internet-for-dev-help",
+    "trace-act-and-open-llms"
   ],
   "titles": [
     "Ketika Algoritma dan AI Mulai Mengatur Urusan Perumahan",
@@ -79,7 +80,8 @@
     "Melihat Regulasi AI Lewat Cara Berpikir Charlie Munger",
     "GoModel dan Alasan Gateway AI Mulai Pindah dari Python ke Go",
     "WireGuard Pascakuantum, AI, dan Data Hari Ini",
-    "Sepuluh Tahun Lalu Orang Bertanya ke Forum, Sekarang ke AI"
+    "Sepuluh Tahun Lalu Orang Bertanya ke Forum, Sekarang ke AI",
+    "Dario Amodei dan Upaya Melumpuhkan Open Source LLM"
   ],
   "topics": [
     "Florida's HOAs and condo associations are making the housing crisis worse",
@@ -120,7 +122,8 @@
     "Lessons from Charlie Munger's Harvard School Commencement Speech",
     "Show HN: GoModel – an open-source AI gateway – LiteLLM alternative",
     "Post Quantum WireGuard, WireGuard v2, ongoing AI discoveries, and so forth",
-    "Ten years ago I asked HN for help"
+    "Ten years ago I asked HN for help",
+    "Anthropic CEO Dario Amodei wants to destroy open LLMs through the TRACE Act"
   ],
-  "lastPublishedDate": "2026-12-08"
+  "lastPublishedDate": "2026-12-11"
 }
