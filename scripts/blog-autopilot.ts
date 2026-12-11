@@ -300,7 +300,7 @@ function pickTopic(
     pipeline: Pipeline,
     published: Published,
     forced?: string,
-): { topic: string; pillar: Pillar; origin: string } {
+): { topic: string; pillar: Pillar; origin: string; sourceUrl?: string } {
     const pillar =
         pipeline.pillars[published.topics.length % pipeline.pillars.length];
     if (forced) return { topic: forced, pillar, origin: "manual" };
@@ -312,7 +312,14 @@ function pickTopic(
         if (used.has(title)) return false;
         return lexicon.some((keyword) => title.includes(keyword));
     });
-    if (matched) return { topic: matched.title, pillar, origin: "berita" };
+    if (matched) {
+        return {
+            topic: matched.title,
+            pillar,
+            origin: "berita",
+            sourceUrl: matched.url,
+        };
+    }
 
     return { topic: pillar.label, pillar, origin: "pilar" };
 }
@@ -393,9 +400,11 @@ function buildUserPrompt(
     origin: string,
     pillar: Pillar,
     avoid: string[],
+    sourceUrl?: string,
 ): string {
     return [
         `Topik hari ini: "${topic}" (asal: ${origin}).`,
+        sourceUrl ? `Tautan sumber berita utama (nyata): ${sourceUrl}` : "",
         `Sudut pandang pilar "${pillar.label}": ${pillar.angle}`,
         "",
         "Tulisan wajib bertema TEKNOLOGI dan AI (perangkat lunak, kecerdasan buatan,",
@@ -412,7 +421,8 @@ function buildUserPrompt(
         "Checklist singkat sebelum menjawab:",
         `- Panjang judul id dan judul en MASING-MASING maksimal ${MAX_TITLE} karakter (singkat & padat).`,
         "- Deskripsi id dan en masing-masing 110-155 karakter, tanpa titik di akhir.",
-        `- Isi id dan en masing-masing minimal ${MIN_WORDS} kata, memuat minimal ${MIN_LINKS} tautan markdown [nama sumber](https://...) dari >= 2 domain berbeda.`,
+        `- Isi id dan en MASING-MASING wajib 900-1400 kata (minimal ${MIN_WORDS} kata), memuat minimal ${MIN_LINKS} tautan markdown [nama sumber](https://...) dari >= 2 domain berbeda.`,
+        "- PENTING TENTANG TAUTAN: Jangan pernah mengarang URL artikel panjang dengan tahun/slug! Pakai tautan sumber nyata di atas atau halaman beranda resmi yang pasti hidup (misal: https://news.ycombinator.com/, https://arstechnica.com/, https://techcrunch.com/, https://www.theverge.com/, https://github.com/, https://developer.mozilla.org/).",
         "Tulis sekarang. Ingat: JSON valid saja.",
     ]
         .filter(Boolean)
@@ -1116,6 +1126,7 @@ async function main(): Promise<void> {
         chosen.origin,
         chosen.pillar,
         published.topics,
+        chosen.sourceUrl,
     );
 
     const targets = await getProviderTargets();
@@ -1155,9 +1166,10 @@ async function main(): Promise<void> {
             "Draf sebelumnya ditolak oleh validator karena masalah berikut:",
             ...problems.map((problem) => `- ${problem}`),
             "",
-            "Perbaiki SEMUA masalah di atas secara langsung pada JSON LENGKAP di bawah ini:",
-            `- Pastikan judul id & en maksimal ${MAX_TITLE} karakter.`,
-            `- Pastikan masing-masing versi id & en memiliki minimal ${MIN_LINKS} tautan markdown [teks](https://...) dari minimal 2 domain berbeda (contoh: [Hacker News](https://news.ycombinator.com/), [Ars Technica](https://arstechnica.com/), [TechCrunch](https://techcrunch.com/)).`,
+            "Perbaiki SEMUA masalah di atas secara langsung pada JSON LENGKAP:",
+            `- WAJIB: Pertahankan seluruh panjang artikel! Masing-masing versi id dan en HARUS minimal ${MIN_WORDS} kata (target 900-1300 kata). JANGAN diringkas!`,
+            `- Pastikan judul id & en masing-masing maksimal ${MAX_TITLE} karakter.`,
+            `- Pastikan masing-masing versi id & en memiliki minimal ${MIN_LINKS} tautan markdown [teks](https://...) dari minimal 2 domain berbeda, HANYA memakai URL sumber nyata atau beranda resmi yang pasti hidup (contoh: https://news.ycombinator.com/, https://arstechnica.com/, https://techcrunch.com/, https://www.theverge.com/). Ganti setiap tautan mati (404/410) dengan beranda resmi sumbernya.`,
             "- Jangan memakai tanda kutip ganda (\") di dalam isi teks artikel.",
             "- Balas HANYA JSON valid lengkap dengan format yang sama (id dan en).",
         ].join("\n");
