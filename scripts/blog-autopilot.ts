@@ -59,7 +59,6 @@ const DEFAULT_ER_MODELS = [
 
 const DEFAULT_CF_MODELS = [
     "@cf/zai-org/glm-4.7-flash",
-    "@cf/qwen/qwen3-30b-a3b-fp8",
     "@cf/openai/gpt-oss-20b",
     "@cf/google/gemma-4-26b-a4b-it",
 ];
@@ -216,10 +215,10 @@ function countWords(markdown: string): number {
 
 function extractLinks(markdown: string): string[] {
     const links = new Set<string>();
-    for (const match of markdown.matchAll(/\((https?:\/\/[^\s)]+)\)/g)) {
+    for (const match of markdown.matchAll(/\(\s*(https?:\/\/[^\s)]+)\s*\)/g)) {
         links.add(match[1]);
     }
-    for (const match of markdown.matchAll(/href="(https?:\/\/[^\s"]+)"/g)) {
+    for (const match of markdown.matchAll(/href=["'](https?:\/\/[^\s"']+)["']/g)) {
         links.add(match[1]);
     }
     return [...links];
@@ -358,14 +357,15 @@ function buildSystemPrompt(
         `4. Setiap versi minimal ${MIN_WORDS} kata, idealnya 900-1500 kata.`,
         `   Jangan melebihi ${MAX_WORDS} kata. Judul maksimal ${MAX_TITLE} karakter,`,
         "   description 110-155 karakter, tanpa titik di akhir description.",
-        `5. Setiap versi memuat minimal ${MIN_LINKS} tautan sumber nyata dalam bentuk`,
-        "   markdown [teks](https://...). Tautan akan DIPERIKSA OTOMATIS dan URL",
-        "   karangan langsung ditolak. Karena itu: pakai hanya tautan yang kamu yakin",
-        "   ada. Bila ragu pada URL artikel yang panjang, tautkan halaman kategori",
-        "   atau beranda resmi sumbernya (contoh aman: https://news.ycombinator.com/,",
-        "   https://www.techcrunch.com/, https://arstechnica.com/,",
-        "   https://www.theverge.com/). Dilarang mengarang URL atau judul artikel.",
-        "   Semua angka atau statistik wajib punya tautan sumbernya.",
+        `5. Setiap versi WAJIB memuat minimal ${MIN_LINKS} tautan sumber nyata dalam bentuk`,
+        "   Markdown [nama sumber](https://...) (kurung siku + kurung biasa).",
+        "   Tautan akan DIPERIKSA OTOMATIS: teks media polos ('TechCrunch') atau",
+        "   URL polos tanpa kurung ('https://...') TIDAK DIHITUNG, dan URL karangan",
+        "   langsung ditolak. Bila ragu pada URL artikel panjang, tautkan halaman",
+        "   beranda resmi sumbernya dalam format Markdown, misalnya:",
+        "   [Hacker News](https://news.ycombinator.com/),",
+        "   [TechCrunch](https://techcrunch.com/), [Ars Technica](https://arstechnica.com/),",
+        "   dan [The Verge](https://www.theverge.com/). Semua angka wajib bertautan.",
         "6. Struktur: 2-3 paragraf pembuka (mulai dari kejadian/observasi konkret),",
         "   3-5 subjudul `##`, lalu penutup pendek yang mengajak berpikir. Jangan menulis",
         '   bagian berjudul "Kesimpulan".',
@@ -404,7 +404,9 @@ function buildUserPrompt(
 ): string {
     return [
         `Topik hari ini: "${topic}" (asal: ${origin}).`,
-        sourceUrl ? `Tautan sumber berita utama (nyata): ${sourceUrl}` : "",
+        sourceUrl
+            ? `Tautan sumber berita utama yang BOLEH ditautkan langsung: [sumber berita](${sourceUrl})`
+            : "",
         `Sudut pandang pilar "${pillar.label}": ${pillar.angle}`,
         "",
         "Tulisan wajib bertema TEKNOLOGI dan AI (perangkat lunak, kecerdasan buatan,",
@@ -422,7 +424,7 @@ function buildUserPrompt(
         `- Panjang judul id dan judul en MASING-MASING maksimal ${MAX_TITLE} karakter (singkat & padat).`,
         "- Deskripsi id dan en masing-masing 110-155 karakter, tanpa titik di akhir.",
         `- Isi id dan en MASING-MASING wajib 950-1400 kata (minimal ${MIN_WORDS} kata — tulis 4-5 bagian ##, tiap bagian 2-3 paragraf penuh @ 90-140 kata, jangan terlalu ringkas), memuat minimal ${MIN_LINKS} tautan markdown [nama sumber](https://...) dari >= 2 domain berbeda.`,
-        "- PENTING TENTANG TAUTAN: Jangan pernah mengarang URL artikel panjang dengan tahun/slug! Pakai tautan sumber nyata di atas atau halaman beranda resmi yang pasti hidup (misal: https://news.ycombinator.com/, https://arstechnica.com/, https://techcrunch.com/, https://www.theverge.com/, https://github.com/, https://developer.mozilla.org/).",
+        "- FORMAT TAUTAN WAJIB: selalu tulis [nama sumber](https://...), BUKAN teks biasa 'TechCrunch' dan BUKAN URL polos 'https://...' atau '<https://...>'. Pakai tautan sumber berita di atas atau beranda resmi seperti [Hacker News](https://news.ycombinator.com/), [Ars Technica](https://arstechnica.com/), [TechCrunch](https://techcrunch.com/), [The Verge](https://www.theverge.com/), [GitHub](https://github.com/), atau [MDN](https://developer.mozilla.org/).",
         "Tulis sekarang. Ingat: JSON valid saja.",
     ]
         .filter(Boolean)
@@ -454,7 +456,11 @@ async function resolveModelsForTarget(
     const defaultList = providerId === "cloudflare" ? DEFAULT_CF_MODELS : DEFAULT_ER_MODELS;
     const resolved: string[] = [];
 
-    if (preferredModel && !resolved.includes(preferredModel)) {
+    if (
+        preferredModel &&
+        !preferredModel.includes("qwen3-30b-a3b-fp8") &&
+        !resolved.includes(preferredModel)
+    ) {
         resolved.push(preferredModel);
     }
 
@@ -469,7 +475,9 @@ async function resolveModelsForTarget(
                 );
                 if (response.ok) {
                     const data = (await response.json()) as { data?: { id: string }[] };
-                    const ids = (data.data ?? []).map((m) => m.id);
+                    const ids = (data.data ?? [])
+                        .map((m) => m.id)
+                        .filter((id) => !id.includes("qwen3-30b-a3b-fp8"));
                     for (const id of ids) {
                         if (!resolved.includes(id)) resolved.push(id);
                     }
@@ -635,34 +643,60 @@ async function callSingleProvider(
     let lastError = "";
     for (const model of orderedModels) {
         try {
-            const response = await fetchGatewayWithTimeout(
+            const buildPayload = (disableThinking: boolean) =>
+                JSON.stringify({
+                    model,
+                    messages,
+                    temperature: 0.95,
+                    max_tokens: 8192,
+                    stream: true,
+                    ...(disableThinking
+                        ? {
+                              enable_thinking: false,
+                              thinking: false,
+                              chat_template_kwargs: { enable_thinking: false },
+                          }
+                        : {}),
+                });
+
+            let response = await fetchGatewayWithTimeout(
                 chatCompletionsUrl,
                 {
                     method: "POST",
                     headers: buildGatewayHeaders(apiKey),
-                    body: JSON.stringify({
-                        model,
-                        messages,
-                        temperature: 0.95,
-                        max_tokens: 8192,
-                        stream: true,
-                        enable_thinking: false,
-                        thinking: false,
-                        chat_template_kwargs: { enable_thinking: false },
-                    }),
+                    body: buildPayload(true),
                 },
                 120_000,
             );
             if (!response.ok) {
-                const raw = await response.text().catch(() => "");
-                const mapped = mapGatewayHttpError(response.status, raw, chatCompletionsUrl);
-                lastError = `${model}: ${mapped.message}${mapped.detail ? ` (${mapped.detail.slice(0, 120)})` : ""}`;
-                log(`[${providerName}] ${lastError}`);
-                if (mapped.status === 401 || mapped.status === 403) {
-                    throw mapped;
+                let raw = await response.text().catch(() => "");
+                if (
+                    response.status === 400 &&
+                    /reasoning is mandatory/i.test(raw)
+                ) {
+                    response = await fetchGatewayWithTimeout(
+                        chatCompletionsUrl,
+                        {
+                            method: "POST",
+                            headers: buildGatewayHeaders(apiKey),
+                            body: buildPayload(false),
+                        },
+                        120_000,
+                    );
+                    if (!response.ok) {
+                        raw = await response.text().catch(() => "");
+                    }
                 }
-                await sleep(1_500);
-                continue;
+                if (!response.ok) {
+                    const mapped = mapGatewayHttpError(response.status, raw, chatCompletionsUrl);
+                    lastError = `${model}: ${mapped.message}${mapped.detail ? ` (${mapped.detail.slice(0, 120)})` : ""}`;
+                    log(`[${providerName}] ${lastError}`);
+                    if (mapped.status === 401 || mapped.status === 403) {
+                        throw mapped;
+                    }
+                    await sleep(1_500);
+                    continue;
+                }
             }
 
             let content = "";
@@ -771,6 +805,100 @@ function repairJson(text: string): string {
     return out;
 }
 
+function balanceJsonDelimiters(text: string): string {
+    const stack: ("{" | "[")[] = [];
+    let out = "";
+    let inString = false;
+    let escaped = false;
+    for (let i = 0; i < text.length; i += 1) {
+        const char = text[i];
+        if (inString) {
+            out += char;
+            if (escaped) {
+                escaped = false;
+            } else if (char === "\\") {
+                escaped = true;
+            } else if (char === '"') {
+                inString = false;
+            }
+            continue;
+        }
+        if (char === '"') {
+            inString = true;
+            out += char;
+            continue;
+        }
+        if (char === "{" || char === "[") {
+            stack.push(char);
+            out += char;
+            continue;
+        }
+        if (char === "}") {
+            while (stack.length > 0 && stack[stack.length - 1] === "[") {
+                stack.pop();
+                out += "]";
+            }
+            if (stack[stack.length - 1] === "{") {
+                stack.pop();
+                out += "}";
+            }
+            continue;
+        }
+        if (char === "]") {
+            while (stack.length > 0 && stack[stack.length - 1] === "{") {
+                stack.pop();
+                out += "}";
+            }
+            if (stack[stack.length - 1] === "[") {
+                stack.pop();
+                out += "]";
+            }
+            continue;
+        }
+        out += char;
+    }
+    if (inString) out += '"';
+    while (stack.length > 0) {
+        const open = stack.pop();
+        out += open === "[" ? "]" : "}";
+    }
+    return out;
+}
+
+function stripTrailingCommas(text: string): string {
+    let out = "";
+    let inString = false;
+    let escaped = false;
+    for (let i = 0; i < text.length; i += 1) {
+        const char = text[i];
+        if (inString) {
+            out += char;
+            if (escaped) {
+                escaped = false;
+            } else if (char === "\\") {
+                escaped = true;
+            } else if (char === '"') {
+                inString = false;
+            }
+            continue;
+        }
+        if (char === '"') {
+            inString = true;
+            out += char;
+            continue;
+        }
+        if (char === ",") {
+            let j = i + 1;
+            while (j < text.length && /\s/.test(text[j])) j += 1;
+            if (text[j] === "}" || text[j] === "]") {
+                continue;
+            }
+        }
+        out += char;
+    }
+    return out;
+}
+
 function parseGenerated(content: string): Generated {
     const clean = content
         .trim()
@@ -786,14 +914,31 @@ function parseGenerated(content: string): Generated {
         }
     };
 
-    let draft =
+    const firstBrace = clean.indexOf("{");
+    const lastBrace = clean.lastIndexOf("}");
+    const bounded =
+        firstBrace >= 0 && lastBrace > firstBrace
+            ? clean.slice(firstBrace, lastBrace + 1)
+            : firstBrace >= 0
+              ? clean.slice(firstBrace)
+              : clean;
+    const repairedBounded = balanceJsonDelimiters(repairJson(bounded));
+    const tailFromBrace = firstBrace >= 0 ? clean.slice(firstBrace) : clean;
+
+    const draft =
         attempt(clean) ??
         attempt(repairJson(clean)) ??
-        attempt(
-            repairJson(
-                clean.slice(clean.indexOf("{"), clean.lastIndexOf("}") + 1),
-            ),
-        );
+        attempt(repairedBounded) ??
+        attempt(stripTrailingCommas(repairedBounded)) ??
+        attempt(stripTrailingCommas(balanceJsonDelimiters(repairJson(tailFromBrace))));
+
+    if (draft?.id && !draft.en) {
+        const nestedEn = (draft.id as Record<string, unknown>).en;
+        if (nestedEn && typeof nestedEn === "object") {
+            draft.en = nestedEn as Draft["en"];
+        }
+    }
+
     if (!draft?.id || !draft?.en) {
         const dump = join("/tmp", "blog-autopilot-raw.txt");
         writeFileSync(dump, content);
@@ -872,9 +1017,23 @@ async function collectProblems(
 
         const links = extractLinks(article.body);
         if (links.length < MIN_LINKS) {
-            problems.push(`${lang}: hanya ${links.length} tautan sumber (min ${MIN_LINKS})`);
+            const hasBareUrl = /(?<![(\["'=])https?:\/\/[^\s)>"']+/.test(article.body);
+            problems.push(
+                `${lang}: hanya ${links.length} tautan markdown [teks](https://...) (min ${MIN_LINKS}${hasBareUrl ? "; terdeteksi URL polos — wajib dibungkus [nama](https://...)" : ""})`,
+            );
         }
-        const host = new Set(links.map((url) => new URL(url).hostname));
+        const host = new Set<string>();
+        let invalidUrlCount = 0;
+        for (const url of links) {
+            try {
+                host.add(new URL(url).hostname);
+            } catch {
+                invalidUrlCount += 1;
+            }
+        }
+        if (invalidUrlCount > 0) {
+            problems.push(`${lang}: terdapat ${invalidUrlCount} URL tidak valid`);
+        }
         if (host.size < 2) problems.push(`${lang}: sumber terlalu sedikit ragam`);
 
         if (/\p{Extended_Pictographic}/u.test(article.body)) {
@@ -883,8 +1042,16 @@ async function collectProblems(
         if (/\bimport\s+\{|require\(/.test(article.body)) {
             problems.push(`${lang}: memuat impor`);
         }
-        if (/<(?!\/?(?:TypographyMark|TypographyMuted)\b)/.test(article.body)) {
-            problems.push(`${lang}: memuat tag di luar komponen yang diizinkan`);
+        const bodyWithoutCode = article.body
+            .replace(/```[\s\S]*?```/g, " ")
+            .replace(/`[^`]+`/g, " ");
+        const badTagMatch = bodyWithoutCode.match(
+            /<(?!\/?(?:TypographyMark|TypographyMuted)\b)[^\s>]*/,
+        );
+        if (badTagMatch) {
+            problems.push(
+                `${lang}: memuat tag/simbol '<' di luar komponen yang diizinkan (${badTagMatch[0]})`,
+            );
         }
 
         const haystack = `${article.title}\n${article.body}`.toLowerCase();
@@ -1149,6 +1316,8 @@ async function main(): Promise<void> {
         attempts += 1;
         log(`mencoba ulang (${attempts}/3) dengan catatan perbaikan…`);
         const needsMoreWords = problems.some((p) => p.includes("kata (min"));
+        const needsLinks = problems.some((p) => p.includes("tautan"));
+        const hasBadTag = problems.some((p) => p.includes("tag/simbol '<'"));
         const previousDraftSummary = JSON.stringify({
             slug: data.slug,
             tags: data.tags,
@@ -1171,11 +1340,18 @@ async function main(): Promise<void> {
             needsMoreWords
                 ? `- KRITIS (JUMLAH KATA KURANG): Perpanjang isi id dan en secara signifikan menjadi 950-1300 kata per bahasa (WAJIB >= ${MIN_WORDS} kata)! Tambahkan 1-2 subjudul ## baru dan perluas setiap paragraf dengan analisis teknis, dampak bisnis, dan contoh nyata.`
                 : `- WAJIB: Pertahankan seluruh panjang artikel! Masing-masing versi id dan en HARUS minimal ${MIN_WORDS} kata (target 950-1300 kata). JANGAN diringkas!`,
+            needsLinks
+                ? `- KRITIS (TAUTAN KURANG / FORMAT SALAH): Draf sebelumnya kurang tautan Markdown! JANGAN hanya menulis nama media ('TechCrunch') atau URL polos ('https://...') atau <https://...> — keduanya TIDAK dihitung! Di dalam paragraf id DAN en masing-masing WAJIB sisipkan minimal ${MIN_LINKS} tautan Markdown [nama sumber](https://...) dari minimal 2 domain berbeda, contoh siap pakai: [Hacker News](https://news.ycombinator.com/), [TechCrunch](https://techcrunch.com/), [The Verge](https://www.theverge.com/), [Ars Technica](https://arstechnica.com/)${chosen.sourceUrl ? `, dan [sumber utama](${chosen.sourceUrl})` : ""}.`
+                : `- Pastikan masing-masing versi id dan en memiliki minimal ${MIN_LINKS} tautan markdown [teks](https://...) dari minimal 2 domain berbeda, HANYA memakai URL sumber nyata atau beranda resmi yang pasti hidup (contoh: [Hacker News](https://news.ycombinator.com/), [Ars Technica](https://arstechnica.com/), [TechCrunch](https://techcrunch.com/), [The Verge](https://www.theverge.com/)).`,
+            hasBadTag
+                ? "- KRITIS (TAG/SIMBOL '<'): Hapus semua tag HTML/autolink (<br>, <a>, <https://...>) atau tanda '<' bebas di kalimat (ganti dengan 'kurang dari' / 'less than'). Hanya <TypographyMark>...</TypographyMark> dan <TypographyMuted as='span'>...</TypographyMuted> yang diizinkan."
+                : "",
             `- Pastikan judul id & en masing-masing maksimal ${MAX_TITLE} karakter.`,
-            `- Pastikan masing-masing versi id & en memiliki minimal ${MIN_LINKS} tautan markdown [teks](https://...) dari minimal 2 domain berbeda, HANYA memakai URL sumber nyata atau beranda resmi yang pasti hidup (contoh: https://news.ycombinator.com/, https://arstechnica.com/, https://techcrunch.com/, https://www.theverge.com/). Ganti setiap tautan mati (404/410) dengan beranda resmi sumbernya.`,
             "- Jangan memakai tanda kutip ganda (\") di dalam isi teks artikel.",
             "- Balas HANYA JSON valid lengkap dengan format yang sama (id dan en).",
-        ].join("\n");
+        ]
+            .filter(Boolean)
+            .join("\n");
         const activeTargets =
             attempts === 3 && targets.length > 1 ? [...targets.slice(1), targets[0]] : targets;
         data = await callModel(

@@ -72,7 +72,7 @@ jobs:
           pnpm tsx scripts/blog-autopilot.ts "${ARGS[@]}"
 
       - name: Verifikasi
-        if: inputs.dry_run != 'true'
+        if: ${{ !inputs.dry_run && github.event.inputs.dry_run != 'true' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
@@ -85,7 +85,7 @@ jobs:
 
       - name: Commit & push
         id: commit
-        if: inputs.dry_run != 'true'
+        if: ${{ !inputs.dry_run && github.event.inputs.dry_run != 'true' }}
         run: |
           git config user.name "robyajo-blog-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -102,13 +102,13 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Sinkronkan ke API kegiatan
-        if: inputs.dry_run != 'true' && steps.commit.outputs.changed == 'true'
+        if: ${{ !inputs.dry_run && github.event.inputs.dry_run != 'true' && steps.commit.outputs.changed == 'true' }}
         env:
           ACTIVITY_PROJECT_KEYS: ${{ secrets.ACTIVITY_PROJECT_KEYS }}
         run: pnpm tsx scripts/blog-autopilot.ts --sync
 
       - name: Laporkan kegagalan sebagai issue
-        if: failure() && inputs.dry_run != 'true'
+        if: ${{ failure() && !inputs.dry_run && github.event.inputs.dry_run != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
