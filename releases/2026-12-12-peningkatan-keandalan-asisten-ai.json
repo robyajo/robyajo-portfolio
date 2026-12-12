@@ -7,8 +7,8 @@
     "en": "Interactive Assistant Reliability & Service Monitoring Upgrade"
   },
   "body": {
-    "id": "Memperbarui layanan asisten interaktif agar tetap sigap dengan peralihan jalur otomatis saat terjadi lonjakan beban, penyampaian pesan kesalahan yang lebih jelas bagi pengguna, serta pemantauan kesehatan layanan langsung dari panel pengelola (versi 3.1.0).",
-    "en": "Upgraded the interactive assistant to stay responsive with automatic routing fallback during peak traffic, clearer status feedback when connections are disrupted, and live service health monitoring in the management console (version 3.1.0)."
+    "id": "Memperbarui layanan asisten interaktif agar tetap sigap dengan peralihan jalur otomatis saat terjadi lonjakan beban, penyampaian pesan kesalahan yang lebih jelas bagi pengguna, serta pemantauan kesehatan layanan langsung dari panel pengelola (versi 3.1.0). Artikel terbaru: \"Internet Lama Lebih Baik? Pelajaran untuk Startup Modern\".",
+    "en": "Upgraded the interactive assistant to stay responsive with automatic routing fallback during peak traffic, clearer status feedback when connections are disrupted, and live service health monitoring in the management console (version 3.1.0). Latest article: \"Was the Old Internet Better? Lessons for Modern Startups\"."
   },
   "items": [
     {
@@ -25,6 +25,11 @@
       "type": "improvement",
       "id": "Pembaruan Katalog & Pemeriksaan Kesehatan Layanan di Panel Pengelola: Pengelola dapat memantau ketersediaan layanan secara langsung dan menyegarkan daftar pilihan asisten secara otomatis tanpa pengaturan manual.",
       "en": "Live Catalog & Health Check in Management Console: Administrators can now monitor real-time service availability and refresh assistant model choices automatically without manual setup."
+    },
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Internet Lama Lebih Baik? Pelajaran untuk Startup Modern\". Selengkapnya di https://ajoroby.is-a.dev/blogs/internet-lama-lebih-baik-investasi-startup",
+      "en": "New article: \"Was the Old Internet Better? Lessons for Modern Startups\". Read it at https://ajoroby.is-a.dev/blogs/internet-lama-lebih-baik-investasi-startup"
     }
   ],
   "source_key": "web"
