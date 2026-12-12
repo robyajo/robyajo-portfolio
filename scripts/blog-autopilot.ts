@@ -327,8 +327,6 @@ function buildSystemPrompt(
     facts: string,
     pillar: Pillar,
 ): string {
-    const style = readText(join(SKILL_DIR, "reference/voice-and-style.md"));
-    const skill = readText(join(SKILL_DIR, "SKILL.md"));
     return [
         "Kamu menulis artikel blog untuk situs pribadi seorang developer asal",
         "Pekanbaru, Indonesia. Kamu menulis SEBAGAI pemilik situs, orang pertama,",
@@ -336,11 +334,11 @@ function buildSystemPrompt(
         "bercanda, tidak rapi berlebihan, dan tidak pernah terdengar seperti mesin.",
         "Fokus utama situs ini adalah teknologi dan kecerdasan buatan (AI).",
         "",
-        "=== PANDUAN GAYA (ikuti) ===",
-        style,
-        "",
-        "=== RINGKASAN SKILL PENULISAN ===",
-        skill.slice(0, 6_000),
+        "=== PANDUAN SUARA & GAYA PENULISAN ===",
+        "- Gaya: orang pertama ('saya'), hangat, jujur soal pengalaman/debugging, kalimat pendek-sedang.",
+        "- Pembuka: 2-3 paragraf langsung masuk ke cerita/observasi konkret (bukan pengantar klise).",
+        "- Isi: setiap subjudul `##` membahas satu ide utuh, diikuti alasan kenapa hal itu penting bagi pembaca.",
+        "- Konsisten pada istilah teknis (TypeScript, Next.js, AI, SaaS, dsb.) tanpa terdengar seperti brosur.",
         "",
         "=== FAKTA YANG BOLEH DIPAKAI ===",
         facts,
@@ -899,6 +897,81 @@ function stripTrailingCommas(text: string): string {
     return out;
 }
 
+function extractBalancedObjectFrom(text: string, braceStart: number): string {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = braceStart; i < text.length; i += 1) {
+        const char = text[i];
+        if (inString) {
+            if (escaped) {
+                escaped = false;
+            } else if (char === "\\") {
+                escaped = true;
+            } else if (char === '"') {
+                inString = false;
+            }
+            continue;
+        }
+        if (char === '"') {
+            inString = true;
+            continue;
+        }
+        if (char === "{") {
+            depth += 1;
+        } else if (char === "}") {
+            depth -= 1;
+            if (depth === 0) {
+                return text.slice(braceStart, i + 1);
+            }
+        }
+    }
+    return text.slice(braceStart);
+}
+
+function parseArticleSection(text: string, key: "id" | "en"): Draft["id"] | null {
+    const pattern = new RegExp(
+        `(?:["']?\\b${key}["']?)\\s*:\\s*\\{\\s*"(?:title|description|lines|body|content)"`,
+    );
+    const match = text.match(pattern);
+    if (!match || match.index === undefined) return null;
+    const braceStart = text.indexOf("{", match.index);
+    if (braceStart < 0) return null;
+    const slice = extractBalancedObjectFrom(text, braceStart);
+    const wrappedLines = slice.replace(/"lines"\s*:\s*\[(?!\[)/g, '"lines":[[');
+    const variants = [slice, wrappedLines];
+    for (const variant of variants) {
+        const candidates = [
+            variant,
+            repairJson(variant),
+            balanceJsonDelimiters(repairJson(variant)),
+            stripTrailingCommas(balanceJsonDelimiters(repairJson(variant))),
+        ];
+        for (const candidate of candidates) {
+            try {
+                const parsed = JSON.parse(candidate) as Draft["id"];
+                if (parsed && typeof parsed === "object") return parsed;
+            } catch {
+                continue;
+            }
+        }
+    }
+    return null;
+}
+
+function flattenLines(lines: unknown): string {
+    if (!Array.isArray(lines)) return "";
+    const out: string[] = [];
+    for (const entry of lines) {
+        if (typeof entry === "string") {
+            out.push(entry);
+        } else if (Array.isArray(entry)) {
+            out.push(flattenLines(entry));
+        }
+    }
+    return out.join("\n");
+}
+
 function parseGenerated(content: string): Generated {
     const clean = content
         .trim()
@@ -925,7 +998,7 @@ function parseGenerated(content: string): Generated {
     const repairedBounded = balanceJsonDelimiters(repairJson(bounded));
     const tailFromBrace = firstBrace >= 0 ? clean.slice(firstBrace) : clean;
 
-    const draft =
+    let draft =
         attempt(clean) ??
         attempt(repairJson(clean)) ??
         attempt(repairedBounded) ??
@@ -936,6 +1009,32 @@ function parseGenerated(content: string): Generated {
         const nestedEn = (draft.id as Record<string, unknown>).en;
         if (nestedEn && typeof nestedEn === "object") {
             draft.en = nestedEn as Draft["en"];
+        }
+    }
+
+    if (!draft?.id || !draft?.en) {
+        const recoveredId = draft?.id ?? parseArticleSection(clean, "id");
+        const recoveredEn = draft?.en ?? parseArticleSection(clean, "en");
+        if (recoveredId && recoveredEn) {
+            const slugMatch = clean.match(/"slug"\s*:\s*"([^"]+)"/)?.[1];
+            const tagsMatch = clean.match(/"tags"\s*:\s*(\[[^\]]*\])/)?.[1];
+            let tags: string[] = [];
+            if (tagsMatch) {
+                try {
+                    const parsedTags = JSON.parse(tagsMatch);
+                    if (Array.isArray(parsedTags)) {
+                        tags = parsedTags.map(String);
+                    }
+                } catch {
+                    tags = [];
+                }
+            }
+            draft = {
+                slug: draft?.slug ?? slugMatch ?? "",
+                tags: draft?.tags ?? tags,
+                id: recoveredId,
+                en: recoveredEn,
+            };
         }
     }
 
@@ -951,9 +1050,19 @@ function parseGenerated(content: string): Generated {
         article: Draft["id"],
         fallbackTitle: string,
     ): Article => {
-        const raw = article.body ?? article.lines?.join("\n") ?? "";
-        const body = stripWrapper(raw);
-        if (!body) fail("artikel tidak punya isi (lines/body kosong)");
+        const record = article as Record<string, unknown>;
+        const rawBody =
+            typeof article.body === "string" && article.body.trim()
+                ? article.body
+                : flattenLines(article.lines) ||
+                  (typeof record.content === "string" && record.content.trim()
+                      ? record.content
+                      : flattenLines(record.paragraphs));
+        const body = stripWrapper(rawBody);
+        if (!body) {
+            writeFileSync(join("/tmp", "blog-autopilot-raw.txt"), content);
+            fail("artikel tidak punya isi (lines/body kosong)");
+        }
         return {
             title: article.title?.trim() || fallbackTitle,
             description: article.description?.trim() ?? "",
@@ -1010,7 +1119,9 @@ async function collectProblems(
             problems.push(`${lang}: description kosong`);
         }
         if (article.description && article.description.length > 170) {
-            problems.push(`${lang}: description terlalu panjang`);
+            problems.push(
+                `${lang}: description terlalu panjang (${article.description.length} karakter, maks 170, ideal 110-155)`,
+            );
         }
         if (words < MIN_WORDS) problems.push(`${lang}: hanya ${words} kata (min ${MIN_WORDS})`);
         if (words > MAX_WORDS) problems.push(`${lang}: ${words} kata (maks ${MAX_WORDS})`);
@@ -1082,7 +1193,7 @@ async function collectProblems(
     }
 
     if (problems.length > 0) {
-        log(`validasi menemukan ${problems.length} masalah`);
+        log(`validasi menemukan ${problems.length} masalah: ${problems.join(" | ")}`);
     }
     return problems;
 }
@@ -1354,15 +1465,27 @@ async function main(): Promise<void> {
             .join("\n");
         const activeTargets =
             attempts === 3 && targets.length > 1 ? [...targets.slice(1), targets[0]] : targets;
-        data = await callModel(
-            [
-                { role: "system", content: systemPrompt },
-                { role: "user", content: userPrompt },
-                { role: "assistant", content: previousDraftSummary },
-                { role: "user", content: feedback },
-            ],
-            activeTargets,
-        );
+        const hasZeroLinks =
+            extractLinks(data.id.body).length === 0 ||
+            extractLinks(data.en.body).length === 0;
+        const tooShortForEdit =
+            countWords(data.id.body) < 350 || countWords(data.en.body) < 350;
+        const retryMessages =
+            hasZeroLinks || tooShortForEdit
+                ? [
+                      { role: "system", content: systemPrompt },
+                      {
+                          role: "user",
+                          content: `${userPrompt}\n\n=== CATATAN PENOLAKAN VALIDATOR (PERBAIKI LANGSUNG DI HASIL BARU) ===\n${feedback}`,
+                      },
+                  ]
+                : [
+                      { role: "system", content: systemPrompt },
+                      { role: "user", content: userPrompt },
+                      { role: "assistant", content: previousDraftSummary },
+                      { role: "user", content: feedback },
+                  ];
+        data = await callModel(retryMessages, activeTargets);
         problems = await collectProblems(
             data,
             existingSlugs,
