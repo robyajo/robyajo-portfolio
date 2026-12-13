@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-13",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: AI Kesehatan & Regulasi: Saat Data Pasien Jadi Komoditas",
+    "en": "New article: AI Healthcare & Regulation: When Patient Data Becomes Commodity"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"AI Kesehatan & Regulasi: Saat Data Pasien Jadi Komoditas\". Tulisannya membahas mengapa regulasi data kesehatan di indonesia butuh kecepatan ai agar privasi pasien tak terjual bebas",
+    "en": "A new article was added to the blog: \"AI Healthcare & Regulation: When Patient Data Becomes Commodity\". It covers why indonesia health data rules need ai speed to stop patient privacy being sold freely"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"AI Kesehatan & Regulasi: Saat Data Pasien Jadi Komoditas\". Selengkapnya di https://ajoroby.is-a.dev/blogs/ai-healthcare-regulasi-indonesia-perlindungan-data-pasien",
+      "en": "New article: \"AI Healthcare & Regulation: When Patient Data Becomes Commodity\". Read it at https://ajoroby.is-a.dev/blogs/ai-healthcare-regulasi-indonesia-perlindungan-data-pasien"
+    }
+  ]
+}
