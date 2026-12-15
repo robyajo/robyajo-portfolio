@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-16",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Meta Nekat Scan Buku Fisik demi Kejar Ketertinggalan AI",
+    "en": "New article: Meta Ripping Books Apart to Feed Its AI Hunger"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Meta Nekat Scan Buku Fisik demi Kejar Ketertinggalan AI\". Tulisannya membahas meta scan buku fisik mengumpulkan data dan dampaknya bagi pengembang teknologi indonesia",
+    "en": "A new article was added to the blog: \"Meta Ripping Books Apart to Feed Its AI Hunger\". It covers meta scan books to gather data for ai training and its impact on developers and users"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Meta Nekat Scan Buku Fisik demi Kejar Ketertinggalan AI\". Selengkapnya di https://ajoroby.is-a.dev/blogs/meta-scan-buku-data-ai",
+      "en": "New article: \"Meta Ripping Books Apart to Feed Its AI Hunger\". Read it at https://ajoroby.is-a.dev/blogs/meta-scan-buku-data-ai"
+    }
+  ]
+}
