@@ -1,0 +1,93 @@
+---
+title: "Alpoge dan Anthropic: Ketika Riset AI Melanggar Batas Etika"
+description: "Kasus Alpoge mengungkap celah keamanan data dalam penelitian AI dan mengapa transparansi jadi prioritas utama bagi pengembang dan pengguna di Indonesia"
+date: 2026-12-17
+tags:
+    - "keamanan-digital"
+    - "ai"
+    - "privasi"
+    - "anthropic"
+    - "etika-ai"
+lang: id
+translation: "alpoge-anthropic-keamanan-data-ai-en"
+author: autopilot
+---
+Saya baru saja membaca tulisan di Proofs and Prompts yang mengkritik keras perilaku Alpoge dan Anthropic soal cara mereka menangani data penelitian.
+Judulnya langsung: Condemn Alpöge and Anthropic's anti-scientific behavior.
+Baca sampai habis, rasanya kayak dapat air dingin di siang panas Pekanbaru.
+Bukan soal model yang lebih pintar atau benchmark yang naik, tapi soal integritas data.
+Sebagai developer yang tiap hari urus sistem skala kota di Dinas Komunikasi dan Informatika, saya paham betapa rapuhnya kepercayaan data.
+Satu kebocoran, satu manipulasi, dan puluhan ribu warga bisa kena dampak.
+Kasus ini bukan cuma soal akademis.
+Ini soal bagaimana perusahaan AI besar bisa saja mengabaikan protokol keamanan dasar demi kejar prestise.
+Kita di Indonesia udah familiar dengan kebocoran data.
+Dari kasus BPJS Kesehatan sampai data warga yang dijual di forum gelap.
+Kasus Alpoge tambah parah karena melibatkan peneliti yang seharusnya jadi pengawal etika.
+Menurut artikel sumber, Alpoge mengakses data uji yang seharusnya tertutup, lalu gunakan buat melatih model.
+Ini sama aja kayak guru bocorin soal ujian ke murid favorit sebelum hari Ujian Nasional.
+Anthropic sebagai host model pun ikut tertidur.
+Mereka nggak deteksi, nggak blokir, nggak lapor.
+Cuma diam sampai ada yang nyodok dari luar.
+Ini pola berulang di industri AI.
+[Proofs and Prompts](https://proofsandprompts.com/2026/12/16/condemn-alpoge-and-anthropics-anti-scientific-behavior/) dokumentasikan kronologinya dengan rinci.
+[TechCrunch](https://techcrunch.com/) pernah meliput kasus serupa soal data contamination di LLM besar.
+[Ars Technica](https://arstechnica.com/) juga nulis soal bagaimana benchmark jadi mainan PR bukan alat ukur jujur.
+Kita butuh standar baru: audit trail wajib, data split yang diverifikasi pihak ketiga, dan sanksi nyata buat pelanggar.
+## Data Contamination: Ancaman Nyata Bukan Teori
+Data contamination udah jadi rahasia terbuka di komunitas ML.
+Model dilatih pada data uji, lalu diklaim 'state of the art'.
+Nyata? Cuma hafal jawaban, nggak paham konsep.
+Buat kita yang bangun sistem produksi, ini bahaya.
+Bayangin chatbot pajak di Pekanbaru diujian pakai data asli warga.
+Hasilnya mulus di benchmark, tapi gagal total di lapangan karena cuma hafal pola training.
+Warga dapat tagihan salah, sistem kena gugat, kepercayaan hancur.
+[The Verge](https://www.theverge.com/) pernah nulis soal model medis yang lulus ujian tapi bunuh pasien di simulasi.
+Alasannya sederhana: data ujian bocor ke training set.
+Di Indonesia, regulasi PDP (Undang-Undang Pelindungan Data Pribadi) udah jalan.
+Tapi enforcement buat kasus AI training data masih abu-abu.
+Perusahaan bisa klaim 'publicly available data' buat justify scraping massal.
+Padahal konteksnya beda: data warga di portal pemerintah bukan buat dikomersilkan.
+## Kenapa Anthropic Diam? Tekanan Bisnis vs Etika
+Anthropic punya branding 'safety first'. Claude dibuat dengan Constitutional AI.
+Tapi kasus Alpoge ngejek narasi itu.
+Kalo safety team tahu tapi management blokir publikasi, itu bukan safety. Itu PR.
+Saya pernah baca di [Hacker News](https://news.ycombinator.com/) thread soal tekanan investor dorong rilis cepat.
+Benchmark jadi mata uang buat funding ronde berikutnya.
+Siapa mau tunggu audit 6 bulan kalo kompetitor rilis minggu depan?
+Ini dilemma nyata: etika butuh waktu, bisnis butuh kecepatan.
+Tapi kalo fondasi datanya bocor, bangunan apa pun akan runtuh.
+Anthropic harus transparan: apa yang mereka tahu, kapan tahu, kenapa nggak tindak.
+Tanpa itu, Constitutional AI cuma slogan kosong.
+## Dampak ke Developer dan Pengguna Indonesia
+Kita di Pekanbaru, Jakarta, Bandung, mana pun — pakai model ini tiap hari.
+Copilot nulis kode, Claude bantu refactor, ChatGPT draft proposal.
+Kalo data training bocor, outputnya nggak bisa dipercaya.
+Kode yang dihasilkan bisa punya backdoor, logika palsu, atau bias tersembunyi.
+Saya sendiri sudah ketemu kasus Copilot suggest credential hardcoded dari repo publik.
+Kalo model dilatih pakai data kontaminasi, risikonya eksponensial.
+Buat startup Indonesia yang bangun produk di atas API ini, risiko hukum ada di tangan mereka.
+PDP UU No 27 Tahun 2022 jelas: pengendali data bertanggung jawab.
+Kalo produkmu kebocor karena model upstream, kamu yang hadap pengadilan.
+## Praktis: Melindungi Diri di Era Model Tidak Terpercaya
+Pertama, selalu validasi output model dengan test case independen.
+Jangan percaya benchmark vendor. Buat evaluasi sendiri pakai data asli produksi.
+Kedua, gunakan teknik differential privacy kalo perlu fine-tune data sensitif.
+Library seperti OpenMined PySyft atau TensorFlow Privacy bisa bantu.
+Ketiga, monitor dependency chain.
+Tools seperti [GitHub Dependabot](https://github.com/dependabot) atau Snyk bisa deteksi model berbahaya di rantai供应链.
+Keempat, advokasi standar terbuka.
+Ikuti diskusi di MLCommons, Hugging Face Model Cards, atau komunitas lokal seperti ID-AI.
+Kelima, siapkan incident response plan khusus AI.
+Kalo model hallucinate data pribadi warga, siapa yang dihubungi? Berapa lama shutdown? Apa script rollback?
+## Transparansi Bukan Pilihan, Tapi Syarat Hidup
+Kasus Alpoge dan Anthropic pengingat keras: industri AI butuh kultur jujur, bukan kultur benchmark.
+Kita sebagai developer, regulator, dan pengguna punya kekuatan: tolak produk yang nggak transparan.
+Minta model card, minta data sheet, minta audit trail.
+Kalo vendor nggak mau kasih, cari yang lain.
+Di Indonesia, kita punya keunggulan: komunitas teknologi yang peduli dan regulasi PDP yang tajam.
+Gabungin keduanya, kita bisa tekan industri global buat lebih baik.
+Saya nggak mau anak perempuan saya nanti besar di dunia di mana AI dipakai buat manipulasi, bukan bantu.
+Mulai dari hari ini, saya bakal lebih kritis evaluasi setiap model yang masuk ke stack tim saya.
+Dan saya harap Anda juga.
+Keamanan data bukan soal teknis doang. Soal integritas.
+Dan integritas itu nggak bisa di-download dari Hugging Face.

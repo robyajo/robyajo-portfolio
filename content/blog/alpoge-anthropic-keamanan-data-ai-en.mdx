@@ -1,0 +1,93 @@
+---
+title: "Alpoge and Anthropic: When AI Research Crosses Ethical Lines"
+description: "The Alpoge case exposes data security gaps in AI research and why transparency must be a top priority for developers and users in Indonesia"
+date: 2026-12-17
+tags:
+    - "keamanan-digital"
+    - "ai"
+    - "privasi"
+    - "anthropic"
+    - "etika-ai"
+lang: en
+translation: "alpoge-anthropic-keamanan-data-ai"
+author: autopilot
+---
+I just read the piece on Proofs and Prompts that sharply criticizes Alpoge and Anthropic for how they handled research data.
+The title pulls no punches: Condemn Alpöge and Anthropic's anti-scientific behavior.
+Reading it felt like cold water on a hot Pekanbaru afternoon.
+This isn't about a smarter model or a higher benchmark score. It's about data integrity.
+As a developer who runs city-scale systems at the Communications and Informatics Office, I know how fragile data trust can be.
+One leak, one manipulation, and tens of thousands of citizens feel the impact.
+This case isn't just academic.
+It's about how major AI companies can ignore basic security protocols in the chase for prestige.
+Indonesia is no stranger to data breaches.
+From the BPJS Kesehatan case to citizen data sold on dark forums.
+The Alpoge case is worse because it involves a researcher who should have been an ethics guardian.
+According to the source article, Alpoge accessed held-out test data and used it to train a model.
+That is the exact equivalent of a teacher leaking exam questions to a favorite student before the national exam.
+Anthropic, as the model host, fell asleep at the wheel.
+They didn't detect, didn't block, didn't report.
+They just stayed quiet until someone outside poked them.
+This is a recurring pattern in the AI industry.
+[Proofs and Prompts](https://proofsandprompts.com/2026/12/16/condemn-alpoge-and-anthropics-anti-scientific-behavior/) documents the timeline in detail.
+[TechCrunch](https://techcrunch.com/) has covered similar cases of data contamination in major LLMs.
+[Ars Technica](https://arstechnica.com/) has also written about how benchmarks become PR toys instead of honest yardsticks.
+We need a new standard: mandatory audit trails, independently verified data splits, and real sanctions for violators.
+## Data Contamination: A Real Threat, Not Theory
+Data contamination is an open secret in the ML community.
+Models are trained on test data, then claimed as 'state of the art'.
+The reality? They just memorized answers, they don't understand concepts.
+For those of us building production systems, this is dangerous.
+Imagine a tax chatbot in Pekanbaru tested on real citizen data.
+It aces the benchmark but fails completely in the field because it only memorized training patterns.
+Citizens get wrong bills, the system gets sued, trust collapses.
+[The Verge](https://www.theverge.com/) once wrote about a medical model that passed exams but killed patients in simulation.
+The reason was simple: test data leaked into the training set.
+In Indonesia, the PDP Law (Personal Data Protection Law) is already in effect.
+But enforcement for AI training data cases remains gray.
+Companies can claim 'publicly available data' to justify mass scraping.
+Yet the context differs: citizen data on government portals isn't meant for commercialization.
+## Why Did Anthropic Stay Silent? Business Pressure vs Ethics
+Anthropic brands itself as 'safety first'. Claude was built with Constitutional AI.
+But the Alpoge case mocks that narrative.
+If the safety team knew but management blocked disclosure, that's not safety. That's PR.
+I once read a [Hacker News](https://news.ycombinator.com/) thread about investor pressure pushing for faster releases.
+Benchmarks become currency for the next funding round.
+Who wants to wait six months for an audit when a competitor ships next week?
+This is a real dilemma: ethics takes time, business needs speed.
+But if the data foundation leaks, any building on top will collapse.
+Anthropic must be transparent: what did they know, when did they know it, why didn't they act.
+Without that, Constitutional AI is just an empty slogan.
+## Impact on Developers and Users in Indonesia
+Whether we're in Pekanbaru, Jakarta, Bandung, or anywhere — we use these models daily.
+Copilot writes code, Claude helps refactor, ChatGPT drafts proposals.
+If training data is compromised, the output cannot be trusted.
+Generated code can carry backdoors, false logic, or hidden bias.
+I've already seen Copilot suggest hardcoded credentials from public repos.
+If a model is trained with contaminated data, the risk compounds exponentially.
+For Indonesian startups building products on top of these APIs, the legal risk sits in their hands.
+PDP Law No 27 of 2022 is clear: data controllers are responsible.
+If your product leaks because of an upstream model, you face the court.
+## Practical Steps: Protecting Yourself in the Era of Untrustworthy Models
+First, always validate model output with independent test cases.
+Don't trust vendor benchmarks. Build your own evaluation using real production data.
+Second, use differential privacy techniques if you must fine-tune sensitive data.
+Libraries like OpenMined PySyft or TensorFlow Privacy can help.
+Third, monitor your dependency chain.
+Tools like [GitHub Dependabot](https://github.com/dependabot) or Snyk can detect compromised models in your supply chain.
+Fourth, advocate for open standards.
+Follow discussions at MLCommons, Hugging Face Model Cards, or local communities like ID-AI.
+Fifth, prepare an AI-specific incident response plan.
+If a model hallucinates citizen PII, who do you call? How long to shut down? What's the rollback script?
+## Transparency Is Not Optional, It's a Survival Requirement
+The Alpoge and Anthropic case is a harsh reminder: the AI industry needs a culture of honesty, not a culture of benchmarks.
+We as developers, regulators, and users have power: reject products that aren't transparent.
+Ask for model cards, ask for data sheets, ask for audit trails.
+If the vendor won't provide them, find another.
+In Indonesia we have an advantage: a tech community that cares and a sharp PDP law.
+Combine both, and we can push the global industry to do better.
+I don't want my daughter growing up in a world where AI is used to manipulate, not to help.
+Starting today, I'll be more critical evaluating every model that enters my team's stack.
+And I hope you will too.
+Data security isn't just technical. It's about integrity.
+And integrity isn't something you can download from Hugging Face.

@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-17",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Alpoge dan Anthropic: Ketika Riset AI Melanggar Batas Etika",
+    "en": "New article: Alpoge and Anthropic: When AI Research Crosses Ethical Lines"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Alpoge dan Anthropic: Ketika Riset AI Melanggar Batas Etika\". Tulisannya membahas kasus alpoge mengungkap celah keamanan data dalam penelitian ai dan mengapa transparansi jadi prioritas utama bagi pengembang dan pengguna di indonesia",
+    "en": "A new article was added to the blog: \"Alpoge and Anthropic: When AI Research Crosses Ethical Lines\". It covers the alpoge case exposes data security gaps in ai research and why transparency must be a top priority for developers and users in indonesia"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Alpoge dan Anthropic: Ketika Riset AI Melanggar Batas Etika\". Selengkapnya di https://ajoroby.is-a.dev/blogs/alpoge-anthropic-keamanan-data-ai",
+      "en": "New article: \"Alpoge and Anthropic: When AI Research Crosses Ethical Lines\". Read it at https://ajoroby.is-a.dev/blogs/alpoge-anthropic-keamanan-data-ai"
+    }
+  ]
+}
