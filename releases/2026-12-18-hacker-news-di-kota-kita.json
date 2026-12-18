@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-18",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Hacker News di Kota Kita: Alat untuk Komunitas Developer Lokal",
+    "en": "New article: Hacker News in Your City: A Tool for Local Developer Communities"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Hacker News di Kota Kita: Alat untuk Komunitas Developer Lokal\". Tulisannya membahas membahas meet.hn sebagai alat untuk menemukan komunitas hacker news di kota anda, cocok bagi developer yang ingin belajar dan berbagi",
+    "en": "A new article was added to the blog: \"Hacker News in Your City: A Tool for Local Developer Communities\". It covers exploring meet.hn as a tool to find local hacker news communities, practical for developers who want to learn and share"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Hacker News di Kota Kita: Alat untuk Komunitas Developer Lokal\". Selengkapnya di https://ajoroby.is-a.dev/blogs/hacker-news-di-kota-kita",
+      "en": "New article: \"Hacker News in Your City: A Tool for Local Developer Communities\". Read it at https://ajoroby.is-a.dev/blogs/hacker-news-di-kota-kita"
+    }
+  ]
+}
