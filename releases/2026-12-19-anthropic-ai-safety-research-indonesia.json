@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-19",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Pelan Terbaru Anthropic Untuk AI Aman",
+    "en": "New article: Anthropic Expands AI Safety Research"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Pelan Terbaru Anthropic Untuk AI Aman\". Tulisannya membahas membahas langkah keamanan ai baru anthropic dan apa artinya bagi developer dan pengguna di indonesia",
+    "en": "A new article was added to the blog: \"Anthropic Expands AI Safety Research\". It covers what anthropic latest ai safeguards mean for developers and everyday users in indonesia"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Pelan Terbaru Anthropic Untuk AI Aman\". Selengkapnya di https://ajoroby.is-a.dev/blogs/anthropic-ai-safety-research-indonesia",
+      "en": "New article: \"Anthropic Expands AI Safety Research\". Read it at https://ajoroby.is-a.dev/blogs/anthropic-ai-safety-research-indonesia"
+    }
+  ]
+}
