@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-20",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Hardware Murah, Inovasi Gila: Belajar dari ESP-DECT",
+    "en": "New article: Cheap Hardware, Wild Innovation: Lessons from ESP-DECT"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Hardware Murah, Inovasi Gila: Belajar dari ESP-DECT\". Tulisannya membahas bagaimana proyek open source esp-dect memberi pelajaran penting tentang efisiensi biaya bagi startup teknologi dan masa depan iot",
+    "en": "A new article was added to the blog: \"Cheap Hardware, Wild Innovation: Lessons from ESP-DECT\". It covers how the esp-dect open source project teaches us about cost efficiency for tech startups and the future of iot"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Hardware Murah, Inovasi Gila: Belajar dari ESP-DECT\". Selengkapnya di https://ajoroby.is-a.dev/blogs/esp-dect-dan-peluang-hardware-startup",
+      "en": "New article: \"Cheap Hardware, Wild Innovation: Lessons from ESP-DECT\". Read it at https://ajoroby.is-a.dev/blogs/esp-dect-dan-peluang-hardware-startup"
+    }
+  ]
+}

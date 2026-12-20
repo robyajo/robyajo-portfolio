@@ -45,7 +45,8 @@
     "meta-scan-buku-data-ai",
     "alpoge-anthropic-keamanan-data-ai",
     "hacker-news-di-kota-kita",
-    "anthropic-ai-safety-research-indonesia"
+    "anthropic-ai-safety-research-indonesia",
+    "esp-dect-dan-peluang-hardware-startup"
   ],
   "titles": [
     "Ketika Algoritma dan AI Mulai Mengatur Urusan Perumahan",
@@ -93,7 +94,8 @@
     "Meta Nekat Scan Buku Fisik demi Kejar Ketertinggalan AI",
     "Alpoge dan Anthropic: Ketika Riset AI Melanggar Batas Etika",
     "Hacker News di Kota Kita: Alat untuk Komunitas Developer Lokal",
-    "Pelan Terbaru Anthropic Untuk AI Aman"
+    "Pelan Terbaru Anthropic Untuk AI Aman",
+    "Hardware Murah, Inovasi Gila: Belajar dari ESP-DECT"
   ],
   "topics": [
     "Florida's HOAs and condo associations are making the housing crisis worse",
@@ -141,7 +143,8 @@
     "Meta is ripping books apart to scan them in bid to catch up with competitors",
     "Condemn Alpöge and Anthropic's anti-scientific behavior",
     "The Hacker News community in your city",
-    "Expanding our safeguards on AI research"
+    "Expanding our safeguards on AI research",
+    "Show HN: ESP-DECT, a DECT base station on a $5 ESP32-S3, no DECT chip"
   ],
-  "lastPublishedDate": "2026-12-19"
+  "lastPublishedDate": "2026-12-20"
 }
