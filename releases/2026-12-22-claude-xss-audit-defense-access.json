@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-22",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Mengapa Claude Tolak Audit XSS Tanpa Akses Pertahanan",
+    "en": "New article: Claude Refuses XSS Audit Without Defense Access"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Mengapa Claude Tolak Audit XSS Tanpa Akses Pertahanan\". Tulisannya membahas cerita pribadi soal batas ai saat mencoba mencari celah xss di situs sendiri dan kenapa ini penting bagi developer di indonesia",
+    "en": "A new article was added to the blog: \"Claude Refuses XSS Audit Without Defense Access\". It covers a developer story about ai security limits and what it means for developers in indonesia"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Mengapa Claude Tolak Audit XSS Tanpa Akses Pertahanan\". Selengkapnya di https://ajoroby.is-a.dev/blogs/claude-xss-audit-defense-access",
+      "en": "New article: \"Claude Refuses XSS Audit Without Defense Access\". Read it at https://ajoroby.is-a.dev/blogs/claude-xss-audit-defense-access"
+    }
+  ]
+}

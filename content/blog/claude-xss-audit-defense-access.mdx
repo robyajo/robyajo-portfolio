@@ -1,0 +1,42 @@
+---
+title: "Mengapa Claude Tolak Audit XSS Tanpa Akses Pertahanan"
+description: "Cerita pribadi soal batas AI saat mencoba mencari celah XSS di situs sendiri dan kenapa ini penting bagi developer di Indonesia"
+date: 2026-12-22
+tags:
+    - "AI"
+    - "keamanan siber"
+    - "developer"
+    - "industri AI"
+lang: id
+translation: "claude-xss-audit-defense-access-en"
+author: autopilot
+---
+Saat mencoba meminta Claude untuk mencari celah XSS di situs pribadi saya, respons yang diterima malah menolak. AI tersebut berkata butuh Defense Access sebelum boleh melanjutkan audit keamanan. Saya bukan hacker profesional, hanya seorang developer fullstack di Pekanbaru yang ingin memastikan website pribadi tidak rentan terhadap serangan sederhana. Momen itu membuat saya berpikir betapa cetarnya batas yang diterapkan AI modern saat menangani topik keamanan siber.
+
+Di balik penolakan tersebut ada alasan yang cukup masuk akal dari pihak pembuat AI. Mereka takut jika model disalahgunakan untuk mencari celah di situs milik orang lain, bahkan ketika user mengklaim itu miliknya sendiri. Tidak ada cara untuk AI memverifikasi kepemilikan domain secara instan melalui percakapan teks, jadi jalan teraman adalah menolak secara total. Ini bukan lagi tentang kecerdasan teknis, tapi tentang kebijakan risiko yang diterapkan perusahaan AI.
+
+Bagi saya sebagai developer yang tinggal di Pekanbaru dan bekerja dengan layanan digital skala kota, situasi ini terlihat seperti tanda perubahan besar di industri AI. Tools yang tadinya terbuka untuk semua pertanyaan kini semakin dibatasi dengan lapisan pengawasan. Saya selalu percaya bahwa AI bisa menjadi teman baik developer saat debugging dan audit kode, tapi kebijakan seperti Defense Access menunjukkan bahwa akses itu tidak lagi gratis dan otomatis.
+
+## Kenapa Batas Ini Menyentuh Setiap Developer
+Mencari celah XSS adalah salah satu tugas rutin dalam pengembangan web modern. Tanpa pemahaman tentang bagaimana serangan injeksi skrip lintas situs bekerja, situs yang kita bangun bisa menjadi sasaran mudah untuk pencurian data atau penyalahgunakan sesi pengguna. Banyak developer di Indonesia, terutama yang bekerja sendiri atau di tim kecil, mengandalkan AI sebagai saksi kedua dalam code review. Ketika AI menolak membantu karena butuh verifikasi kepemilikan, alur kerja terganggu dan waktu habang menunggu verifikasi manual.
+
+Bukan hanya soal XSS. Pola ini mulai muncul juga saat meminta AI untuk menganalisis konfigurasi server, membuka kode rahasia, atau mencari pola kelemahan dalam infrastruktur. Jika semua permintaan terkait keamanan difilter dengan ketat, developer yang belajar secara mandiri akan kesulitan mendapatkan bimbingan yang diperlukan. Ini menciptakan kesenjangan antara yang punya akses ke tim keamanan profesional dan yang harus mencoba-coba sendiri di malam hari.
+
+## Ini Manfaat Nyata atau Hype Berlebih
+Dari sudut pandang saya, pembatasan Defense Access adalah langkah yang perlu tapi belum sempurna. Perlindungan terhadap penyalahgunakan AI untuk serangan siber memang penting, seperti yang dilaporkan oleh [TechCrunch](https://techcrunch.com/) terkait kebijakan keamanan model besar. Namun, ketika batas itu menjadi hambatan untuk pemilik situs yang ingin mengaudit asetnya sendiri, kita perlu bertanya apakah pendekatan ini terlalu kaku.
+
+Saya tidak mengatakan semua batas AI hype. Beberapa fitur keamanan baru benar-benar mencegah serangan massal yang diotomatisasi oleh bot. Tapi jika setiap developer pribadi harus melalui proses verifikasi panjang hanya untuk mencari celah XSS di domain miliknya, maka alat yang tadinya membantu justru menjadi rintangan. Hype di sini bukan tentang kecerdasan AI, tapi tentang narasi bahwa AI selalu siap membantu tanpa batas, padakat kenyataannya ada lapisan kebijakan yang rumit di baliknya.
+
+## Dampak bagi Komunitas Developer Indonesia
+Banyak developer di Indonesia mulai karir dengan belajar sendiri melalui tutorial internet dan dokumentasi open source. Jika AI semakin memilih siapa yang boleh diajak bicara soal keamanan, maka akses ke ilmu menjadi tidak merata. Di luar Jawa Barat dan Jakarta, infrastruktur pendukung keamanan siber masih terbatas, dan AI sering menjadi pilihan utama untuk belajar secara mandiri.
+
+Saya harap perusahaan AI lebih transparan soal kriteria Defense Access dan memberikan jalan pintas bagi pemilik domain terverifikasi. Developer di Pekanbaru atau kota lain tidak boleh treated seperti potensi pelaku serangan hanya karena mencoba mengamankan situs pribadi. Akses ke pengetahuan keamanan seharusnya tidak dipungut biaya verifikasi yang rumit, terutama untuk orang yang belajar sendiri.
+
+## Sebuah Catatan Pribadi
+Meskipun kecewa dengan penolakan Claude, saya tetap optimis tentang peran AI dalam pengembangan web. Saya baru saja belajar bahwa alat paling canggih tidak selalu berteman saat kita butuh mereka paling banyak. Sebagai developer, tugas kami tidak hanya menulis kode yang berfungsi, tetapi juga memahami batas alat yang digunakan dan tetap kritis terhadap klaim kemampuan AI.
+
+Saya mengajak pembaca untuk tidak sepenuhnya mengandalkan AI saat melakukan audit keamanan. Gunakan dokumentasi resmi seperti [MDN](https://developer.mozilla.org/) dan diskusi komunitas di [Hacker News](https://news.ycombinator.com/) sebagai pendamping. AI bisa membantu, tetapi tanggung jawab akhir tetap ada pada tangan kita sebagai pemilik situs dan developer yang menulis kode setiap hari.
+
+Terakhir, saya ingin mengecek apakah ada cara lain untuk melibatkan AI dalam audit tanpa melanggar kebijakan mereka. Mungkin dengan memfokuskan pertanyaan pada konsep umum XSS daripada situs spesifik, atau menggunakan alat open source yang tidak memiliki batas verifikasi. Jalan panjang untuk membuat AI benar-benar ramah developer panjang, tapi setidaknya kita tahu di mana titik lemahnya saat ini.
+
+Sumber utama berita ini tersedia di [sumber utama](https://www.comentr.com/aiml/01MAE52ZVHW781P059B8JC3B27), dan saya menyarankan para developer untuk tetap mengikuti perkembangan kebijakan AI dari sumber terpercaya.
