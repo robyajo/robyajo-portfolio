@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-23",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: JP Morgan AI Tracker: Apa Artinya Buat Privasi Data Kita di Ind…",
+    "en": "New article: JP Morgan AI Tracker: What It Means for Our Data Privacy in Indo…"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"JP Morgan AI Tracker: Apa Artinya Buat Privasi Data Kita di Indonesia\". Tulisannya membahas laporan jp morgan soal ai bikin kita mikir ulang soal data pribadi. ini cara praktis melindungi diri di era model bahasa raksasa",
+    "en": "A new article was added to the blog: \"JP Morgan AI Tracker: What It Means for Our Data Privacy in Indonesia\". It covers jp morgan's ai report makes us rethink personal data. practical ways to protect yourself in the era of massive language models"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"JP Morgan AI Tracker: Apa Artinya Buat Privasi Data Kita di Indonesia\". Selengkapnya di https://ajoroby.is-a.dev/blogs/jp-morgan-ai-tracker-data-privacy-indonesia",
+      "en": "New article: \"JP Morgan AI Tracker: What It Means for Our Data Privacy in Indonesia\". Read it at https://ajoroby.is-a.dev/blogs/jp-morgan-ai-tracker-data-privacy-indonesia"
+    }
+  ]
+}

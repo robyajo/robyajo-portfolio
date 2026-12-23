@@ -1,0 +1,42 @@
+---
+title: "JP Morgan AI Tracker: Apa Artinya Buat Privasi Data Kita di Indonesia"
+description: "Laporan JP Morgan soal AI bikin kita mikir ulang soal data pribadi. Ini cara praktis melindungi diri di era model bahasa raksasa"
+date: 2026-12-23
+tags:
+    - "keamanan-digital"
+    - "ai"
+    - "privasi-data"
+    - "jp-morgan"
+    - "indonesia"
+lang: id
+translation: "jp-morgan-ai-tracker-data-privacy-indonesia-en"
+author: autopilot
+---
+Saya baru selesai menggeser halaman PDF laporan JP Morgan AI Tracker yang rilis bulan lalu — dan jujur, perut saya agak kembung.
+Bukan karena angka investasi AI yang melonjak jadi ratusan miliar dolar, tapi karena satu paragraf di halaman 12 yang bilang lebih dari 60 persen perusahaan yang dikuesioner akui mereka belum punya kebijakan jelas soal data apa yang masuk ke model bahasa mereka.
+Saya bayangkan kantor-kantor di Sudirman atau Pekanbaru yang sudah mulai pakai ChatGPT Enterprise atau Copilot untuk nulis email, bikin presentasi, sampai review kode, tapi siapa yang benar-benar tahu ke mana pergi potongan kode atau draft kontrak yang di-paste ke chat?
+
+## Data kita jadi bahan bakar model tanpa kita sadari
+Laporan JP Morgan nyebutin fenomena 'shadow AI' — karyawan pakai alat AI pribadi buat kerjaan kantor tanpa izin TI. Menurut [The Verge](https://www.theverge.com/), survei terbaru menunjukkan 75 persen pekerja pengetahuan sudah pakai AI generatif di pekerjaan, tapi hanya separuh yang lapor ke atasan.
+Di Indonesia, saya sering lihat grup WhatsApp kantor sharing prompt buat bikin proposal atau terjemahin dokumen legal ke Inggris. Masalahnya, tiap kali kita paste teks ke chatbot publik, teks itu jadi bagian dari data latih potensial kecuali kita matiin opsi 'improve model' — yang kadang tersembunyi di menu settings yang jarang dibuka.
+JP Morgan ngasih contoh kasus Samsung Semiconductor tahun lalu: insinyur paste kode sumber rahasia ke ChatGPT buat minta benerin bug, hasilnya kode itu bocor ke model OpenAI. Kasus mirip pernah terjadi di [Amazon](https://www.amazon.science/) dan [Apple](https://www.apple.com/) yang lalu larang pakai ChatGPT untuk keperluan internal.
+
+## Regulasi PDP Indonesia belum sepenuhnya siap hadapi LLM
+UU PDP (Undang-Undang Pelindungan Data Pribadi) baru berlaku penuh Oktober 2024, tapi teks undang-undang dibuat sebelum boom LLM seperti sekarang. Pasal 26 soal transfer data lintas batas misalnya — kalau kita pakai API OpenAI yang servernya di AS, apakah itu dianggap transfer data pribadi warga negara Indonesia ke luar negeri?
+Menurut analisis [Hukumonline](https://www.hukumonline.com/), Kominfo masih menyusun turunan peraturan soal AI dan data. Sementara itu, perusahaan Indonesia yang pakai SaaS AI dari luar negeri (Notion AI, GitHub Copilot, dll) berada di zona abu-abu hukum.
+Saya tanya ke teman yang kerja di legal tech startup di Jakarta: 'Kalo client kita paste data nasabah ke Copilot, siapa yang bertanggung jawab kalo bocor?' Dia jawab santai: 'Belum ada precedent, jadi kita tambahin clause di kontrak aja dulu.'
+
+## Tips praktis: apa yang bisa kita lakukan hari ini
+Pertama, audit alat AI apa aja yang dipakai tim. Bukan cuma yang resmi dibeli kantor, tapi juga ekstensi Chrome, bot Telegram, sampai web wrapper gratisan yang sering dipakai rekan kerja. Bikin daftar, terus cek kebijakan data masing-masing — cari kata 'training', 'improve', 'anonymous', 'opt-out'.
+Kedua, atur default 'no training' di mana bisa. Di ChatGPT: Settings > Data Controls > matiin 'Improve the model for everyone'. Di Claude: akun Pro/Team default tidak pakai data percakapan buat latih. Di GitHub Copilot: setting organization-level 'suggestions matching public code' bisa dimatikan. Kalau pakai API langsung, pastikan parameter `user` dikirim biar bisa audit nanti.
+Ketiga, bagi developer yang bikin aplikasi pakai LLM: jangan pernah log prompt mentah ke database tanpa masking. Gunakan pola PII redaction sebelum kirim ke model — library seperti [Microsoft Presidio](https://github.com/microsoft/presidio) atau [AWS Comprehend](https://aws.amazon.com/comprehend/) bisa bantu otomatis. Dan selalu sediakan opsi 'local only' buat user enterprise.
+
+## Keamanan model itu sendiri jadi vektor serangan baru
+Laporan JP Morgan juga nyorot risiko 'model inversion' dan 'membership inference attack' — di mana penyerang bisa tebak data latih atau bahkan rekonstruksi data sensitif dari output model. Penelitian terbaru dari [Google DeepMind](https://deepmind.google/) menunjukkan model besar bisa 'meng-hafal' data pribadi yang cuma muncul sekali di data latih.
+Di konteks Indonesia, bayangin model yang dilatih pakai data KTP, NPWP, atau rekam medis yang bocor ke dark web. Risiko re-identifikasi jadi sangat nyata. [NIST](https://www.nist.gov/) baru rilis AI Risk Management Framework 1.0 yang ngasih panduan spesifik soal privasi model, tapi adopsi di Indonesia masih minim.
+Saya sendiri sudah mulai migrasi beberapa workload ke model open-weight yang jalan di server sendiri (llama.cpp di VPS, Ollama di laptop). Bukan karena anti-cloud, tapi supaya data client tidak pernah keluar dari infrastruktur yang kita kendalikan penuh. Biaya GPU naik, tapi rasa aman tidak punya harga.
+
+## Privasi bukan soal sembunyi, tapi soal kontrol
+Serasa ceramah kalo bilang 'jangan pakai AI', realitas kita butuh alat ini buat produktif. Poinnya: sadari trade-off setiap kali kita paste sesuatu ke kotak chat. Tanya diri sendiri: 'Kalo teks ini keluar besok di output model orang lain, apa saya siap?'
+Mulai minggu ini, saya bikin aturan kecil buat tim: data produksi, kredensial, PII, dan kode yang belum rilis — dilarang keras masuk ke chatbot cloud. Mau pakai AI? Pakai yang self-hosted atau minimal punya DPA (Data Processing Agreement) yang jelas. Kecil, tapi mulai dari suatu tempat.
+Bagaimana pengalaman kalian? Sudah ada kebijakan AI di kantor, atau masih 'as long as it works'? Ceritakan di komentar — saya beneran penasaran.

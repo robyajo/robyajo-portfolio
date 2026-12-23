@@ -48,7 +48,8 @@
     "anthropic-ai-safety-research-indonesia",
     "esp-dect-dan-peluang-hardware-startup",
     "aplikasi-astrologi-ai-india-kontrol-digital",
-    "claude-xss-audit-defense-access"
+    "claude-xss-audit-defense-access",
+    "jp-morgan-ai-tracker-data-privacy-indonesia"
   ],
   "titles": [
     "Ketika Algoritma dan AI Mulai Mengatur Urusan Perumahan",
@@ -99,7 +100,8 @@
     "Pelan Terbaru Anthropic Untuk AI Aman",
     "Hardware Murah, Inovasi Gila: Belajar dari ESP-DECT",
     "Aplikasi Astrologi AI di India dan Regulasi Digital",
-    "Mengapa Claude Tolak Audit XSS Tanpa Akses Pertahanan"
+    "Mengapa Claude Tolak Audit XSS Tanpa Akses Pertahanan",
+    "JP Morgan AI Tracker: Apa Artinya Buat Privasi Data Kita di Indonesia"
   ],
   "topics": [
     "Florida's HOAs and condo associations are making the housing crisis worse",
@@ -150,7 +152,8 @@
     "Expanding our safeguards on AI research",
     "Show HN: ESP-DECT, a DECT base station on a $5 ESP32-S3, no DECT chip",
     "In India, astrology apps have overtaken dating apps, with a boost from AI",
-    "Claude won't finish an XSS audit on my own website without \"Defense Access\""
+    "Claude won't finish an XSS audit on my own website without \"Defense Access\"",
+    "JP Morgan AI Tracker report [pdf]"
   ],
-  "lastPublishedDate": "2026-12-22"
+  "lastPublishedDate": "2026-12-23"
 }

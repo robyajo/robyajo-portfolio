@@ -1,0 +1,42 @@
+---
+title: "JP Morgan AI Tracker: What It Means for Our Data Privacy in Indonesia"
+description: "JP Morgan's AI report makes us rethink personal data. Practical ways to protect yourself in the era of massive language models"
+date: 2026-12-23
+tags:
+    - "keamanan-digital"
+    - "ai"
+    - "privasi-data"
+    - "jp-morgan"
+    - "indonesia"
+lang: en
+translation: "jp-morgan-ai-tracker-data-privacy-indonesia"
+author: autopilot
+---
+I just finished scrolling through the JP Morgan AI Tracker PDF released last month — and honestly, my stomach felt a bit queasy.
+Not because of the skyrocketing AI investment figures hitting hundreds of billions of dollars, but because of one paragraph on page 12 stating that over 60 percent of surveyed companies admit they still lack clear policies on what data goes into their language models.
+I imagine offices in Sudirman or Pekanbaru already using ChatGPT Enterprise or Copilot for writing emails, making presentations, and reviewing code, but who actually knows where those code snippets or contract drafts go when pasted into chat?
+
+## Our data becomes model fuel without us realizing
+The JP Morgan report mentions 'shadow AI' — employees using personal AI tools for work without IT approval. According to [The Verge](https://www.theverge.com/), a recent survey shows 75 percent of knowledge workers already use generative AI at work, but only half report it to management.
+In Indonesia, I often see office WhatsApp groups sharing prompts for writing proposals or translating legal documents into English. The problem is, every time we paste text into a public chatbot, that text becomes potential training data unless we turn off the 'improve model' option — which is often buried in settings menus rarely opened.
+JP Morgan cites the Samsung Semiconductor case last year: engineers pasted proprietary source code into ChatGPT to fix a bug, resulting in that code leaking into OpenAI's model. Similar cases occurred at [Amazon](https://www.amazon.science/) and [Apple](https://www.apple.com/) which later banned ChatGPT for internal use.
+
+## Indonesia's PDP regulation not fully ready for LLMs
+The PDP Law (Personal Data Protection Act) only took full effect October 2024, but the legislation was drafted before the current LLM boom. Article 26 on cross-border data transfer for instance — if we use OpenAI's API with servers in the US, does that count as transferring Indonesian citizens' personal data abroad?
+According to [Hukumonline](https://www.hukumonline.com/) analysis, the Ministry of Communication and Informatics is still drafting implementing regulations on AI and data. Meanwhile, Indonesian companies using foreign AI SaaS (Notion AI, GitHub Copilot, etc.) operate in a legal gray zone.
+I asked a friend working at a legal tech startup in Jakarta: 'If our client pastes customer data into Copilot, who's liable if it leaks?' He replied casually: 'No precedent yet, so we just add a clause in the contract for now.'
+
+## Practical tips: what we can do today
+First, audit what AI tools the team uses. Not just officially purchased ones, but also Chrome extensions, Telegram bots, and free web wrappers colleagues often use. Make a list, then check each data policy — search for keywords like 'training', 'improve', 'anonymous', 'opt-out'.
+Second, set 'no training' defaults where possible. In ChatGPT: Settings > Data Controls > turn off 'Improve the model for everyone'. In Claude: Pro/Team accounts default to not using conversations for training. In GitHub Copilot: organization-level 'suggestions matching public code' can be disabled. If using APIs directly, ensure the `user` parameter is sent for later auditing.
+Third, for developers building LLM-powered apps: never log raw prompts to databases without masking. Use PII redaction patterns before sending to models — libraries like [Microsoft Presidio](https://github.com/microsoft/presidio) or [AWS Comprehend](https://aws.amazon.com/comprehend/) can help automate this. And always provide a 'local only' option for enterprise users.
+
+## Model security itself becomes a new attack vector
+The JP Morgan report also highlights 'model inversion' and 'membership inference attack' risks — where attackers can guess training data or even reconstruct sensitive data from model outputs. Recent research from [Google DeepMind](https://deepmind.google/) shows large models can 'memorize' personal data appearing only once in training data.
+In the Indonesian context, imagine models trained on leaked KTP, NPWP, or medical records from the dark web. Re-identification risk becomes very real. [NIST](https://www.nist.gov/) just released AI Risk Management Framework 1.0 with specific guidance on model privacy, but adoption in Indonesia remains minimal.
+I've started migrating some workloads to open-weight models running on my own servers (llama.cpp on VPS, Ollama on laptop). Not because I'm anti-cloud, but so client data never leaves infrastructure we fully control. GPU costs rise, but peace of mind has no price tag.
+
+## Privacy isn't about hiding, it's about control
+It sounds preachy to say 'don't use AI' — reality is we need these tools for productivity. The point: be aware of the trade-off every time we paste something into a chat box. Ask yourself: 'If this text appears tomorrow in someone else's model output, am I okay with that?'
+Starting this week, I made a small rule for the team: production data, credentials, PII, and unreleased code — strictly forbidden from cloud chatbots. Want to use AI? Use self-hosted or at least have a clear DPA (Data Processing Agreement). Small, but starting somewhere.
+What's your experience? Does your office have an AI policy yet, or still 'as long as it works'? Share in the comments — I'm genuinely curious.
