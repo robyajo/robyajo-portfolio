@@ -1,0 +1,36 @@
+---
+title: "WPSplinter: Hacking the Askey RTF3505VW Router via WPS"
+description: "WPSplinter exploits the WPS feature of the Askey RTF3505VW router and reminds developers why network devices deserve the same security attention as code"
+date: 2026-12-25
+tags:
+    - "keamanan-siber"
+    - "router"
+    - "open-source"
+    - "eksploit"
+    - "iot"
+lang: en
+translation: "wpsplinter-askey-rtf3505vw-rce"
+author: autopilot
+---
+I have a slightly annoying habit whenever I join a new network: I open the router admin page and check whether WPS is still turned on. It is not because I want to be the guest who ruins the evening, but because that little button labeled WPS is one of the laziest parts of the hardware we install at home and then forget about.
+Recently a project called [WPSplinter-askey](https://github.com/Ionavel/WPSplinter-askey) caught my attention. It is a remote code execution exploit for the Askey RTF3505VW router used by Movistar customers. The name sounds like a toy fuzzer, but the repository is clear: from a setup feature that is supposed to make connecting devices easier, an attacker can escalate all the way to running commands on the device.
+To me this is not just a story about a router in some faraway country. It is a story about the same code shipped to thousands of homes, left without updates for years, and suddenly becoming a back door nobody asked for.
+## What WPSplinter actually breaks
+WPS, or Wi-Fi Protected Setup, has been a security joke for a long time. The idea is nice: press a button and a new device joins without typing a long password. The problem is that many WPS implementations use an eight-digit PIN with guessable checks, and some firmwares put that logic on a path nobody ever tested seriously.
+WPSplinter walks through that gap. As discussed on [Hacker News](https://news.ycombinator.com/), the exploit targets the Askey RTF3505VW and abuses WPS behavior to achieve code execution. The technical details live in the repo, but the message is simple: if a service accepts input without proper validation, and that service runs with high privileges, the distance between an easy button and full control of the device is just a few steps.
+What irritates me is that this is the kind of router handed out by providers, not bought and maintained by the person using it. That means the decision to patch or not is not in the hands of the people most affected.
+## Why this matters for developers, not just sysadmins
+If you work on digital services, sooner or later you will be asked to deal with systems that touch physical networks: reverse proxy configuration, office VPNs, warehouse IoT devices, or routers at branch offices. I have been there myself, asked to figure out why an internal dashboard sometimes could not be reached from outside. The problem was not the application at all; it was a port forwarding rule placed on an old router nobody had touched in years.
+Exploits like WPSplinter remind me that the attack surface does not stop at the code we write. There is a [recurring lesson in security reporting](https://arstechnica.com/) about consumer networking gear becoming a target because its firmware is rarely updated. As developers, we are trained to close holes in our applications, but we often forget to ask one question: is the infrastructure the app runs on actually trustworthy?
+In practice, I now include routers and network devices on the checklist before I call a system production ready. Not because I am paranoid, but because checking is much cheaper than explaining an incident to someone else later.
+## How the attack works and what it teaches about design
+Based on the public discussion on [GitHub](https://github.com/), the WPSplinter pattern goes roughly like this: an attacker connects to the same network or can reach the management interface, sends specially crafted WPS packets, and abuses weak input handling to inject commands. Once code execution is reached, the rest is usually about persistence and staying hidden.
+For developers, this is a solid example of why input validation remains rule number one. Never trust the size, type, or content of data coming over the network, especially on services listening on ports without authentication. And the most forgotten part: do not run network services as root just because it is easier than separating processes.
+There is also a lesson about aging features. WPS has been known to be problematic for more than a decade, yet new devices still ship with it enabled by default. It is the same pattern we see covered by [The Verge](https://www.theverge.com/): old features kept alive for compatibility, then turning into expensive security headaches.
+## What we can do from Pekanbaru
+I live in Pekanbaru, and the router at my place is an ISP device that came with the internet package. I cannot force the vendor to ship firmware, but I can do the small things that matter: turn off WPS through the admin page, change default passwords, separate the guest network from devices that matter, and note the brand and firmware version so I know when to ask for an update.
+For teams managing many locations, I suggest the same in scale: inventory your network devices, disable features you do not use, and treat routers like small servers that need regular updates. It is not exciting work, but it is far less exciting than an emergency meeting because a device suddenly became an entry point.
+If you are curious about the technical details, read the [main project source](https://github.com/Ionavel/WPSplinter-askey) and the public discussion on [Hacker News](https://news.ycombinator.com/). Do not try it on someone else's network, obviously.
+## Who is actually responsible
+I will not pretend to have a tidy answer about regulation or vendor obligations. What is clear is that exploits like this always find a way in through devices we consider trivial. As long as routers at home and in offices are treated as install-and-forget hardware, there will always be a hole nobody closes.
+The question I leave for myself, and maybe for you too: when was the last time you opened your router admin page and actually checked what was turned on in there?

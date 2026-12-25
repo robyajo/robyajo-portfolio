@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-25",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: WPSplinter: Retas Router Askey RTF3505VW dari WPS",
+    "en": "New article: WPSplinter: Hacking the Askey RTF3505VW Router via WPS"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"WPSplinter: Retas Router Askey RTF3505VW dari WPS\". Tulisannya membahas eksploit wpsplinter untuk router askey rtf3505vw buatan movistar membuka mata soal keamanan router di rumah dan cara developer menutup celahnya",
+    "en": "A new article was added to the blog: \"WPSplinter: Hacking the Askey RTF3505VW Router via WPS\". It covers wpsplinter exploits the wps feature of the askey rtf3505vw router and reminds developers why network devices deserve the same security attention as code"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"WPSplinter: Retas Router Askey RTF3505VW dari WPS\". Selengkapnya di https://ajoroby.is-a.dev/blogs/wpsplinter-askey-rtf3505vw-rce",
+      "en": "New article: \"WPSplinter: Hacking the Askey RTF3505VW Router via WPS\". Read it at https://ajoroby.is-a.dev/blogs/wpsplinter-askey-rtf3505vw-rce"
+    }
+  ]
+}

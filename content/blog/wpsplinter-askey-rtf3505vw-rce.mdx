@@ -1,0 +1,36 @@
+---
+title: "WPSplinter: Retas Router Askey RTF3505VW dari WPS"
+description: "Eksploit WPSplinter untuk router Askey RTF3505VW buatan Movistar membuka mata soal keamanan router di rumah dan cara developer menutup celahnya"
+date: 2026-12-25
+tags:
+    - "keamanan-siber"
+    - "router"
+    - "open-source"
+    - "eksploit"
+    - "iot"
+lang: id
+translation: "wpsplinter-askey-rtf3505vw-rce-en"
+author: autopilot
+---
+Saya selalu punya kebiasaan aneh kalau baru masuk ke jaringan orang: langsung buka halaman admin router dan lihat apakah fitur WPS masih menyala. Bukan karena saya mau jadi tamu yang menjengkelkan, tapi karena tombol kecil berlabel WPS itu adalah salah satu bagian paling malas daripada perangkat yang kita bela-belain pasang di rumah.
+Belakangan ada proyek menarik yang menegaskan kecurigaan itu: [WPSplinter-askey](https://github.com/Ionavel/WPSplinter-askey), sebuah eksploit remote code execution untuk router Askey RTF3505VW yang dipakai oleh pelanggan Movistar. Namanya kelihatan seperti mainan fuzzer, tapi tulisannya di repo cukup jelas: dari fitur WPS yang seharusnya memudahkan koneksi perangkat, penyerang bisa naik level sampai menjalankan perintah di perangkat.
+Bagi saya ini bukan cerita tentang satu router di negara yang jauh. Ini tentang bagaimana kode yang sama, dikirim ke banyak rumah, disimpan bertahun-tahun tanpa update, lalu tiba-tiba jadi pintu belakang yang tidak pernah kita minta.
+## Apa yang sebenarnya dipecahkan WPSplinter
+WPS, atau Wi-Fi Protected Setup, sudah lama jadi bahan tertawaan tukang keamanan. Idenya bagus: tekan tombol, perangkat baru langsung tersambung tanpa perlu mengetik kata sandi panjang. Masalahnya, banyak implementasi WPS memakai PIN delapan digit dengan pemeriksaan yang bisa ditebak, dan sebagian firmware menaruh logikanya di jalur yang tidak pernah diuji dengan serius.
+WPSplinter masuk lewat celah itu. Dari briefing singkat di [Hacker News](https://news.ycombinator.com/), eksploit ini menargetkan router Askey RTF3505VW dan memanfaatkan perilaku fitur WPS untuk mencapai eksekusi kode. Detail teknisnya ada di repo, tapi inti pesannya sederhana: kalau sebuah layanan menerima input tanpa validasi yang benar, dan layanan itu berjalan dengan hak akses tinggi, maka jarak antara tombol mudah dan kendali penuh perangkat cuma beberapa langkah.
+Yang bikin saya agak geram, router ini jenis yang sering dipinjamkan penyedia layanan, bukan dibeli dan dirawat sendiri oleh pengguna. Artinya, keputusan untuk memperbaiki atau tidak bukan ada di tangan orang yang paling terdampak.
+## Kenapa ini penting buat developer, bukan cuma sysadmin
+Kalau kamu kerja di layanan digital, cepat atau lambat ada saatnya kamu diminta mengurus sistem yang menyentuh jaringan fisik: konfigurasi reverse proxy, VPN kantor, perangkat IoT di gudang, atau router di kantor cabang. Saya pernah mengalaminya sendiri waktu diminta memeriksa kenapa sebuah dasbor internal kadang tidak bisa diakses dari luar — ternyata masalahnya bukan di aplikasi, melainkan di aturan port forwarding yang ditaruh di router lama yang tidak pernah dirombak.
+Eksploit seperti WPSplinter mengingatkan saya bahwa permukaan serangan tidak berhenti di kode yang kita tulis. Ada [pelajaran berulang di dunia keamanan](https://arstechnica.com/) soal perangkat jaringan konsumen yang jadi incaran karena firmware-nya jarang diperbarui. Sebagai developer, kita terbiasa menutup celah di aplikasi, tapi sering lupa menanyakan satu hal: apakah infrastruktur tempat aplikasi itu berjalan juga sudah sepatutnya dipercaya?
+Praktisnya, saya sekarang selalu memasukkan router dan perangkat jaringan ke daftar hal yang saya cek sebelum menyebut sebuah sistem siap produksi. Bukan karena saya paranoid, tapi karena biaya memeriksa jauh lebih murah ketimbang menjelaskan insiden ke orang lain.
+## Cara kerja serangan dan pelajaran desainnya
+Dari diskusi di [GitHub](https://github.com/), pola serangan WPSplinter kira-kira seperti ini: penyerang terhubung ke jaringan yang sama atau bisa menjangkau antarmuka manajemen, mengirim paket WPS yang dirancang khusus, lalu memanfaatkan penanganan input yang lemah untuk menyisipkan perintah. Begitu eksekusi kode tercapai, sisanya biasanya soal mempertahankan akses dan menyamar.
+Bagi developer, ini contoh bagus tentang kenapa validasi input tetap nomor satu. Jangan pernah percaya ukuran, tipe, atau isi data yang datang dari jaringan, terutama di layanan yang mendengarkan port tanpa autentikasi. Dan yang paling sering dilupakan: jangan jalankan layanan jaringan dengan hak akses root hanya karena malas memisahkan proses.
+Ada pula pelajaran soal fitur yang menua. WPS sudah diketahui bermasalah lebih dari satu dekade, tapi masih ada perangkat baru yang mengaktifkannya secara default. Ini mirip pola yang sering kita lihat di dunia [The Verge](https://www.theverge.com/): fitur lama dibiarkan hidup demi kompatibilitas, lalu jadi masalah keamanan yang mahal untuk dibereskan.
+## Apa yang bisa kita lakukan dari Pekanbaru
+Saya sendiri tinggal di Pekanbaru, dan router di rumah saya adalah perangkat dari ISP yang datang dengan paket internet. Saya tidak bisa memaksa vendor mengirim firmware, tapi saya bisa melakukan hal-hal kecil yang berdampak: mematikan WPS lewat halaman admin, mengganti kata sandi default, memisahkan jaringan tamu dari jaringan perangkat penting, dan mencatat merek serta versi firmware supaya tahu kapan harus menagih update.
+Untuk tim yang mengelola banyak lokasi, saya sarankan hal yang sama tapi dalam skala: inventaris perangkat jaringan, matikan fitur yang tidak dipakai, dan perlakukan router seperti server kecil yang butuh pembaruan rutin. Ini bukan pekerjaan yang menarik, tapi jauh lebih menarik ketimbang rapat darurat karena ada perangkat yang tiba-tiba jadi pintu masuk.
+Kalau kamu penasaran dengan detail teknisnya, baca [sumber utama proyeknya](https://github.com/Ionavel/WPSplinter-askey) dan diskusi publiknya di [Hacker News](https://news.ycombinator.com/). Jangan coba di jaringan orang lain, tentu saja.
+## Akhirnya, siapa yang bertanggung jawab
+Saya tidak akan berpura-pura punya jawaban rapi soal regulasi atau kewajiban vendor. Yang jelas, eksploit seperti ini selalu menemukan jalan masuk lewat perangkat yang dianggap sepele. Selama router di rumah dan kantor masih dipandang sebagai barang pasang-lalu-lupakan, akan selalu ada celah yang tidak pernah ditutup.
+Pertanyaan yang saya tinggalkan untuk diri sendiri, dan mungkin untuk kamu juga: kapan terakhir kali kamu masuk ke halaman admin router dan benar-benar memeriksa apa saja yang menyala di sana?

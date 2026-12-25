@@ -49,7 +49,8 @@
     "esp-dect-dan-peluang-hardware-startup",
     "aplikasi-astrologi-ai-india-kontrol-digital",
     "claude-xss-audit-defense-access",
-    "jp-morgan-ai-tracker-data-privacy-indonesia"
+    "jp-morgan-ai-tracker-data-privacy-indonesia",
+    "wpsplinter-askey-rtf3505vw-rce"
   ],
   "titles": [
     "Ketika Algoritma dan AI Mulai Mengatur Urusan Perumahan",
@@ -101,7 +102,8 @@
     "Hardware Murah, Inovasi Gila: Belajar dari ESP-DECT",
     "Aplikasi Astrologi AI di India dan Regulasi Digital",
     "Mengapa Claude Tolak Audit XSS Tanpa Akses Pertahanan",
-    "JP Morgan AI Tracker: Apa Artinya Buat Privasi Data Kita di Indonesia"
+    "JP Morgan AI Tracker: Apa Artinya Buat Privasi Data Kita di Indonesia",
+    "WPSplinter: Retas Router Askey RTF3505VW dari WPS"
   ],
   "topics": [
     "Florida's HOAs and condo associations are making the housing crisis worse",
@@ -153,7 +155,8 @@
     "Show HN: ESP-DECT, a DECT base station on a $5 ESP32-S3, no DECT chip",
     "In India, astrology apps have overtaken dating apps, with a boost from AI",
     "Claude won't finish an XSS audit on my own website without \"Defense Access\"",
-    "JP Morgan AI Tracker report [pdf]"
+    "JP Morgan AI Tracker report [pdf]",
+    "Broadcom WPS RCE Exploit to the Askey RTF3505VW (Movistar)"
   ],
-  "lastPublishedDate": "2026-12-23"
+  "lastPublishedDate": "2026-12-25"
 }
