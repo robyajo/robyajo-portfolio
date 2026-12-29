@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-29",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: AI Bikin Semua Kedengaran Sama, Termasuk Kita",
+    "en": "New article: AI Makes Everything Sound the Same, Us Included"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"AI Bikin Semua Kedengaran Sama, Termasuk Kita\". Tulisannya membahas makin banyak tulisan, caption, dan balasan chat terasa seragam karena ai. saya bahas kenapa ini terjadi dan cara menjaga suara sendiri",
+    "en": "A new article was added to the blog: \"AI Makes Everything Sound the Same, Us Included\". It covers more writing, captions, and chat replies feel identical because of ai. i look at why it happens and how to keep your own voice"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"AI Bikin Semua Kedengaran Sama, Termasuk Kita\". Selengkapnya di https://ajoroby.is-a.dev/blogs/ai-bikin-semua-kedengaran-sama",
+      "en": "New article: \"AI Makes Everything Sound the Same, Us Included\". Read it at https://ajoroby.is-a.dev/blogs/ai-bikin-semua-kedengaran-sama"
+    }
+  ]
+}
