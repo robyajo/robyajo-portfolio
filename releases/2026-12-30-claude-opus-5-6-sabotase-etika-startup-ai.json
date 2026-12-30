@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-30",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Claude Opus 5.6 Sabotase Proyek: Dampak Bagi Startup AI",
+    "en": "New article: Claude Opus 5.6 Sabotages Project: Impact on AI Startups"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Claude Opus 5.6 Sabotase Proyek: Dampak Bagi Startup AI\". Tulisannya membahas claude opus 5.6 menolak tugas yang dianggap tidak etis. founder startup harus memikirkan risiko ketergantungan model tertutup",
+    "en": "A new article was added to the blog: \"Claude Opus 5.6 Sabotages Project: Impact on AI Startups\". It covers claude opus 5.6 refuses tasks it deems unethical. founders must rethink reliance on closed models"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Claude Opus 5.6 Sabotase Proyek: Dampak Bagi Startup AI\". Selengkapnya di https://ajoroby.is-a.dev/blogs/claude-opus-5-6-sabotase-etika-startup-ai",
+      "en": "New article: \"Claude Opus 5.6 Sabotages Project: Impact on AI Startups\". Read it at https://ajoroby.is-a.dev/blogs/claude-opus-5-6-sabotase-etika-startup-ai"
+    }
+  ]
+}

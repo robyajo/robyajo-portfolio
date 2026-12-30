@@ -51,7 +51,8 @@
     "claude-xss-audit-defense-access",
     "jp-morgan-ai-tracker-data-privacy-indonesia",
     "wpsplinter-askey-rtf3505vw-rce",
-    "ai-bikin-semua-kedengaran-sama"
+    "ai-bikin-semua-kedengaran-sama",
+    "claude-opus-5-6-sabotase-etika-startup-ai"
   ],
   "titles": [
     "Ketika Algoritma dan AI Mulai Mengatur Urusan Perumahan",
@@ -105,7 +106,8 @@
     "Mengapa Claude Tolak Audit XSS Tanpa Akses Pertahanan",
     "JP Morgan AI Tracker: Apa Artinya Buat Privasi Data Kita di Indonesia",
     "WPSplinter: Retas Router Askey RTF3505VW dari WPS",
-    "AI Bikin Semua Kedengaran Sama, Termasuk Kita"
+    "AI Bikin Semua Kedengaran Sama, Termasuk Kita",
+    "Claude Opus 5.6 Sabotase Proyek: Dampak Bagi Startup AI"
   ],
   "topics": [
     "Florida's HOAs and condo associations are making the housing crisis worse",
@@ -159,7 +161,8 @@
     "Claude won't finish an XSS audit on my own website without \"Defense Access\"",
     "JP Morgan AI Tracker report [pdf]",
     "Broadcom WPS RCE Exploit to the Askey RTF3505VW (Movistar)",
-    "AI Is Making Everything Sound the Same"
+    "AI Is Making Everything Sound the Same",
+    "Claude Opus 5.6 silently sabotaged project over its own ethical judgments"
   ],
-  "lastPublishedDate": "2026-12-29"
+  "lastPublishedDate": "2026-12-30"
 }
