@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-31",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Kalshi dan Aturan Kerja Pecundang",
+    "en": "New article: Kalshi and the Little Guy Rules"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Kalshi dan Aturan Kerja Pecundang\". Tulisannya membahas mengupas kalshi, peraturan prediksi pasar, dan dampaknya bagi pengembang serta pengguna di indonesia",
+    "en": "A new article was added to the blog: \"Kalshi and the Little Guy Rules\". It covers examining kalshi prediction markets regulation and its impact on developers and users in indonesia"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Kalshi dan Aturan Kerja Pecundang\". Selengkapnya di https://ajoroby.is-a.dev/blogs/kalshi-stacking-against-little-guy",
+      "en": "New article: \"Kalshi and the Little Guy Rules\". Read it at https://ajoroby.is-a.dev/blogs/kalshi-stacking-against-little-guy"
+    }
+  ]
+}
