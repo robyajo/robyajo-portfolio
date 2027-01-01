@@ -1,0 +1,20 @@
+{
+  "date": "2027-01-01",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: AI Audit Kertas Ilmiah: Error Jujur Atau Fraud?",
+    "en": "New article: AI Audits of Scientific Papers: Honest Error or Fraud?"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"AI Audit Kertas Ilmiah: Error Jujur Atau Fraud?\". Tulisannya membahas alat ai mulai memeriksa paper riset skala besar tapi membuka pertanyaan baru soal akuntabilitas dan kepercayaan",
+    "en": "A new article was added to the blog: \"AI Audits of Scientific Papers: Honest Error or Fraud?\". It covers ai tools now scan thousands of research papers but raise tough questions about accountability and trust in science"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"AI Audit Kertas Ilmiah: Error Jujur Atau Fraud?\". Selengkapnya di https://ajoroby.is-a.dev/blogs/ai-audit-kertas-ilmiah-error-atau-fraud",
+      "en": "New article: \"AI Audits of Scientific Papers: Honest Error or Fraud?\". Read it at https://ajoroby.is-a.dev/blogs/ai-audit-kertas-ilmiah-error-atau-fraud"
+    }
+  ]
+}
