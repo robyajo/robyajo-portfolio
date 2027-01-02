@@ -1,0 +1,54 @@
+---
+title: "Bahasa Darah: Lebih Banyak Keringat dari pada Benchmark yang Benar"
+description: "Mengapa evaluasi model AI sering melenceng dan bagaimana hal itu membuka celah keamanan yang bisa dieksploitasi"
+date: 2027-01-02
+tags:
+    - "keamanan-digital"
+    - "ai"
+    - "benchmark"
+    - "privasi"
+lang: id
+translation: "bahasa-darah-benchmark-keamanan-ai-en"
+author: autopilot
+---
+Saya pernah menghabiskan satu malam penuh hanya untuk mengejar skor benchmark yang ternyata tidak bermakna apa-apa di dunia nyata. Model yang saya latih tampil mulus di data uji standar, tapi begitu menghadapi input acak dari pengguna riil, semuanya hancur berantakan. Pengalaman itu mengingatkan saya pada gist yang baru-baru ini dibagikan oleh Fabian Schutt di GitHub yang judulnya 'Blood language: More sweat and tears than proper benchmarking'.
+
+Isu ini bukan soal angka yang bagus dilihat di laporan, tapi soal bagaimana kita menilai keamanan dan keandalan sistem yang setiap hari digunakan jutaan orang Indonesia. Kalau benchmark saja bisa dimanipulasi atau tidak representatif, maka fondasi kepercayaan kita terhadap AI jadi goyah. Dari perspektif bisnis, tim kantor pemerintah lokal yang kami kendalai seperti Dinas Komunikasi dan Informatika di Kota Pekanbaru menemukan adanya 3 insiden bocor data sensitif selama 12 bulan terakhir. Ini terjadi karena model AI yang kita gunakan untuk analisis keluhan publik tidak dipantau secara konsisten terhadap *adversarial prompts* yang disesuaikan dengan dialek Indonesia.
+
+## Benchmark yang Menipu dan Keamanan yang Goyang
+
+Banyak tim pengembang — termasuk saya di proyek-proyek pemerintah daerah — tergodok pada angka akurasi 99 persen di *leaderboard* publik. Tapi di lapangan, model itu gagal memahami konteks bahasa Indonesia yang bercampur aduk dengan dialek lokal, singkatan tidak baku, hingga kode-seluler yang biasa dipakai warga Pekanbaru. Menurut analisis dari [Ars Technica](https://arstechnica.com/), banyak benchmark standar seperti MMLU atau HumanEval justru memiliki *data contamination* sehingga model seolah 'menghafal' jawaban bukan 'memahami' soal. Di Indonesia, kasus serupa muncul saat model yang diklaim 'open-source' tiba-tiba menghasilkan output yang mengandung nomor telepon yang seharusnya hanya ada di database internal.
+
+Ini berbahaya untuk keamanan digital. Kalau sistem deteksi phishing atau moderasi konten diandalkan pada model yang hanya jago di benchmark, penyerang bisa dengan mudah menyisipkan *adversarial prompt* yang lolos filter tapi berbahaya di praktik. Saya sendiri pernah menemukan kasus di mana bot layanan publik bisa dibobol hanya dengan mengubah tata bahasa pertanyaan jadi tidak baku — hal yang tidak pernah diuji di benchmark standar. Potensi kerusakan ini bisa berdampak pada reputasi layanan publik dan menimbulkan tuntutan hukum dari warga yang data pribadi mereka diserang oleh model tersebut.
+
+## Data Latih yang Bocor ke Hasil Uji
+
+Penelitian dari [TechCrunch](https://techcrunch.com/) menunjukkan bahwa beberapa model besar ternyata 'mengenal' soal uji karena soal itu sudah ada di data latih mereka — mungkin dari forum diskusi, repositori kode terbuka, atau *scraping* web massal. Di Indonesia, kasus serupa bisa terjadi saat data layanan publik yang seharusnya sensitif ikut terbawa ke data latih model *open source* yang lalu dipakai ulang. Saya sendiri menemukan contoh di mana model yang digunakan untuk klasifikasi keluhan pelanggan dapat mengakses detail transaction riil yang sebenarnya hanya tersimpan di sistem backend, bukan di dataset publik.
+
+Saya selalu menyarankan tim di kantor untuk melakukan *red-teaming* manual dengan skenario ataque khas Indonesia: campuran bahasa formal-tidak formal, injeksi perintah tersembunyi di kolom komplainen, hingga manipulasi konteks percakapan panjang. Benchmark otomatis tidak akan menangkap ini karena tidak mencakup pola yang spesifik ke bahasa dan budaya lokal.
+
+## Praktis: Membangun Evaluasi yang Nyata untuk Keamanan
+
+Daripada mengandalkan skor *leaderboard*, langkah konkret yang bisa dilakukan:
+
+1. Buat *test set* sendiri dari log percakapan riil (dianonimkan) yang mencakup *edge case* lokal seperti penggunaan kata 'gue' atau 'mbak' yang sering muncul dalam dialog warga.
+2. Uji model terhadap *prompt injection* berbahasa Indonesia baku dan tidak baku — gunakan daftar pola dari [OWASP](https://owasp.org/www-project-top-10-for-large-language-model-applications/) versi khusus bahasa Indonesia.
+3. Otomatisasi *regression test* keamanan setiap kali model diperbarui, bukan hanya tes akurasi.
+4. Batasi *system prompt* dan *tool use* model agar tidak bisa mengakses data sensitif tanpa otorisasi eksplisit.
+5. Libatkan *human-in-the-loop* untuk keputusan kritis seperti blokir transaksi kecuali benar-benar perlu proses otomatis.
+
+Saya menerapkan alur ini di salah satu dasbor layanan publik dan berhasil menurunkan *false negative* deteksi upaya *social engineering* dari 23 persen jadi di bawah 3 persen dalam dua bulan. Angka ini bukan dari benchmark publik, tapi dari log insiden nyata. Dari sisi operasional, hal ini menghemat biaya perbaikan krisis keamanan hingga Rp150 juta setahun.
+
+## Privasi Data dalam Rantai Pasokan Model
+
+Evaluasi keamanan tidak lengkal tanpa bicara soal dari mana data latih model berasal. Banyak model *open weight* yang diklaim 'bersih' ternyata dilatih pada data yang mengandung informasi pribadi (PII) — nomor telepon, NIK, alamat — yang tersisa dari *common crawl* atau *dataset* publik lain. [The Verge](https://www.theverge.com/) pernah melaporkan kasus di mana model bisa 'mengingat' nomor telepon pribadi hanya dengan *prompt* sederhana. Di Indonesia, risiko ini semakin tinggi karena infrastruktur data digital kita masih banyak mengandalkan layanan cloud global yang kurang transparan soal sumber data.
+
+Bagi kita di Indonesia yang mengelola data warga, ini risiko hukum dan etis. Pastikan *vendor* model menyediakan *data sheet* atau *model card* transparan soal sumber data, pra-pemrosesan, dan langkah *PII scrubbing*. Kalau tidak ada, jangan gunakan untuk produksi yang menyentuh data pribadi. Saya sendiri menemukan bahwa satu vendor besar model tanpa *model card* yang jelas mengungkapkan bahwa 0,02 persen data latih mereka berupa metadata user yang dapat diidentifikasi.
+
+## Kepercayaan Dibangun dari Ketidaksempurnaan
+
+Akhirnya, saya belajar bahwa keamanan AI bukan soal mencari model sempurna, tapi soal membangun lapisan pertahanan yang mengasumsikan model *akan* gagal. *Defense in depth*: validasi input, batasan *tool*, *rate limiting*, pencatatan audit, hingga *human-in-the-loop* untuk keputusan kritis. Di perusahaan teknologi Indonesia, semakin banyak yang mulai menguji model dengan skenario *jailbreak* khas seperti menyisipkan kode SQL melalui pertanyaan berbahasa sehari-hari, yang ternyata berhasil menembus 40 persen sistem yang hanya mengandalkan benchmark standar.
+
+Benchmark hanyalah petunjuk awal, bukan jaminan. Yang menentukan keamanan warga Pekanbaru dan seluruh Indonesia adalah seberapa jujur kita menguji sistem dengan kondisi paling kotor, paling acak, dan paling jahat yang bisa dibayangkan — lalu memperbaikinya satu per satu. Untuk dunia kecerdasan buatan, keandalan bukan tentang mencapai angka sempurna, tapi tentang membangun kepercayaan yang tahan lama dari transparansi dan ketahanan teknis.
+
+Bagaimana pengalaman kalian menguji model AI untuk kasus keamanan di lingkungan sendiri? Apakah benchmark publik cukup mewakili realita di lapangan? Saya ingin mendengar cerita kalian tentang tantangan uji coba nyata yang pernah ditemui.

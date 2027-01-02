@@ -1,0 +1,20 @@
+{
+  "date": "2027-01-02",
+  "type": "feature",
+  "status": "published",
+  "title": {
+    "id": "Artikel baru: Bahasa Darah: Lebih Banyak Keringat dari pada Benchmark yang Benar",
+    "en": "New article: Blood Language: More Sweat Than Real Benchmarking"
+  },
+  "body": {
+    "id": "Satu tulisan baru ditambahkan ke blog: \"Bahasa Darah: Lebih Banyak Keringat dari pada Benchmark yang Benar\". Tulisannya membahas mengapa evaluasi model ai sering melenceng dan bagaimana hal itu membuka celah keamanan yang bisa dieksploitasi",
+    "en": "A new article was added to the blog: \"Blood Language: More Sweat Than Real Benchmarking\". It covers why ai benchmarks often mislead and how that creates exploitable security gaps in real-world systems"
+  },
+  "items": [
+    {
+      "type": "new",
+      "id": "Tulisan baru: \"Bahasa Darah: Lebih Banyak Keringat dari pada Benchmark yang Benar\". Selengkapnya di https://ajoroby.is-a.dev/blogs/bahasa-darah-benchmark-keamanan-ai",
+      "en": "New article: \"Blood Language: More Sweat Than Real Benchmarking\". Read it at https://ajoroby.is-a.dev/blogs/bahasa-darah-benchmark-keamanan-ai"
+    }
+  ]
+}
